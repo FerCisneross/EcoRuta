@@ -1,0 +1,63 @@
+package com.example.ecoruta.core.datastore
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.ecoruta.core.model.TemaApp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "ecoruta_prefs")
+
+data class AjustesUsuario(
+    val esInvitado: Boolean = false,
+    val tema: TemaApp = TemaApp.SISTEMA,
+    val alertaIncidentes: Boolean = true,
+    val alertaSaturacionMiHora: Boolean = true,
+    val alertaResumenAntesSalir: Boolean = false,
+    val ubicacionSoloAlUsar: Boolean = true
+)
+
+class UserPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val ES_INVITADO = booleanPreferencesKey("es_invitado")
+        val TEMA = stringPreferencesKey("tema_app")
+        val ALERTA_INCIDENTES = booleanPreferencesKey("alerta_incidentes")
+        val ALERTA_SATURACION = booleanPreferencesKey("alerta_saturacion")
+        val ALERTA_RESUMEN = booleanPreferencesKey("alerta_resumen")
+    }
+
+    val ajustesFlow: Flow<AjustesUsuario> = context.dataStore.data.map { prefs ->
+        AjustesUsuario(
+            esInvitado = prefs[Keys.ES_INVITADO] ?: false,
+            tema = runCatching { TemaApp.valueOf(prefs[Keys.TEMA] ?: TemaApp.SISTEMA.name) }
+                .getOrDefault(TemaApp.SISTEMA),
+            alertaIncidentes = prefs[Keys.ALERTA_INCIDENTES] ?: true,
+            alertaSaturacionMiHora = prefs[Keys.ALERTA_SATURACION] ?: true,
+            alertaResumenAntesSalir = prefs[Keys.ALERTA_RESUMEN] ?: false
+        )
+    }
+
+    suspend fun activarModoInvitado(activo: Boolean) {
+        context.dataStore.edit { it[Keys.ES_INVITADO] = activo }
+    }
+
+    suspend fun actualizarTema(tema: TemaApp) {
+        context.dataStore.edit { it[Keys.TEMA] = tema.name }
+    }
+
+    suspend fun actualizarAlertas(
+        incidentes: Boolean? = null,
+        saturacion: Boolean? = null,
+        resumen: Boolean? = null
+    ) {
+        context.dataStore.edit { prefs ->
+            incidentes?.let { prefs[Keys.ALERTA_INCIDENTES] = it }
+            saturacion?.let { prefs[Keys.ALERTA_SATURACION] = it }
+            resumen?.let { prefs[Keys.ALERTA_RESUMEN] = it }
+        }
+    }
+}
