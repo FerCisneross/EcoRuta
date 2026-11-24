@@ -22,6 +22,9 @@ interface EstacionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarEstaciones(estaciones: List<EstacionEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertarEstacionesSiNoExisten(estaciones: List<EstacionEntity>)
+
     @Query("UPDATE estaciones SET esFavorita = :favorita WHERE id = :id")
     suspend fun actualizarFavorita(id: String, favorita: Boolean)
 }

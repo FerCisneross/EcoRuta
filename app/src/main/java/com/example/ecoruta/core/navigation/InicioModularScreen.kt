@@ -16,6 +16,8 @@ import com.example.ecoruta.feature.auth.SessionState
 @Composable
 fun InicioModularScreen(
     session: SessionState,
+    onIrAExplorar: () -> Unit,
+    onIrAMisRutas: () -> Unit,
     onIrAAjustes: () -> Unit,
     onSolicitarLoginParaReportar: () -> Unit
 ) {
@@ -91,7 +93,7 @@ fun InicioModularScreen(
                 descripcion = "Consulta de ocupación, detalle de estación y comparar salidas.",
                 icono = Icons.Outlined.Map,
                 etiquetaEstado = "Disponible",
-                onClick = { mensajePrueba = "Módulo 2 (Exploración): acceso libre." }
+                onClick = onIrAExplorar
             )
 
             TarjetaModulo(
@@ -99,7 +101,7 @@ fun InicioModularScreen(
                 descripcion = "Registro y monitoreo de trayectos frecuentes.",
                 icono = Icons.Outlined.AltRoute,
                 etiquetaEstado = "Disponible",
-                onClick = { mensajePrueba = "Módulo 3 (Mis rutas): acceso libre." }
+                onClick = onIrAMisRutas
             )
 
             TarjetaModulo(
