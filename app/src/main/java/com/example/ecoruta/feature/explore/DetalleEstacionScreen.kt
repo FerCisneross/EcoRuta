@@ -14,9 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Train
@@ -31,13 +31,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.feature.auth.SessionState
 import com.example.ecoruta.ui.components.BadgeOcupacion
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,15 +48,12 @@ fun DetalleEstacionScreen(
     estacion: EstacionEntity?,
     session: SessionState,
     onAlternarFavorita: (EstacionEntity) -> Unit,
+    onIrAReportarEstacion: (String) -> Unit,
     onSolicitarLoginParaReportar: () -> Unit,
     onIrACompararSalidas: () -> Unit,
     onRegresar: () -> Unit
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(estacion?.nombre ?: "Detalle de estación") },
@@ -232,11 +224,7 @@ fun DetalleEstacionScreen(
             Button(
                 onClick = {
                     if (session.puedeReportarYValidar) {
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                "Permiso verificado para reportar en ${estacion.nombre}."
-                            )
-                        }
+                        onIrAReportarEstacion(estacion.id)
                     } else {
                         onSolicitarLoginParaReportar()
                     }

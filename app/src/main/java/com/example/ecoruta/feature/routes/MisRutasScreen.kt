@@ -119,7 +119,7 @@ fun MisRutasScreen(
                             text = if (session is SessionState.Autenticado) {
                                 "Sincronización activa con tu cuenta (${session.usuario.correo})."
                             } else {
-                                "Modo invitado: tus rutas se guardan localmente en este dispositivo."
+                                "Tus rutas se guardan localmente en este dispositivo."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

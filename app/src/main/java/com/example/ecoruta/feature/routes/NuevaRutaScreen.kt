@@ -281,7 +281,7 @@ fun NuevaRutaScreen(
                 text = if (session is SessionState.Autenticado) {
                     "Esta ruta se guardará localmente y se sincronizará con Firestore."
                 } else {
-                    "Modo invitado: esta ruta se guardará únicamente de forma local en este dispositivo."
+                    "Esta ruta se guardará de forma local en este dispositivo."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -17,7 +17,11 @@ object RutasApp {
     const val MIS_RUTAS = "mis_rutas"
     const val NUEVA_RUTA = "nueva_ruta"
 
-    // Rutas reservadas para siguientes entregas (Módulos 4 y 5)
+    // Módulo 4: Reportes y alertas
     const val REPORTAR = "reportar"
+    const val REPORTAR_ROUTE = "$REPORTAR?$ARG_ESTACION_ID={$ARG_ESTACION_ID}"
     const val ALERTAS = "alertas"
+
+    fun reportar(estacionId: String? = null): String =
+        if (estacionId.isNullOrBlank()) REPORTAR else "$REPORTAR?$ARG_ESTACION_ID=$estacionId"
 }

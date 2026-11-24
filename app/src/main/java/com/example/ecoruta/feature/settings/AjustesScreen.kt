@@ -82,7 +82,7 @@ fun AjustesScreen(
                             }
                             else -> {
                                 Text(
-                                    text = "Modo invitado (solo lectura)",
+                                    text = "Sin sesión iniciada",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )

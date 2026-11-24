@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +36,9 @@ import com.example.ecoruta.feature.explore.CompararSalidasScreen
 import com.example.ecoruta.feature.explore.DetalleEstacionScreen
 import com.example.ecoruta.feature.explore.ExplorarScreen
 import com.example.ecoruta.feature.explore.ExplorarViewModel
+import com.example.ecoruta.feature.reporting.AlertasScreen
+import com.example.ecoruta.feature.reporting.ReportarScreen
+import com.example.ecoruta.feature.reporting.ReporteViewModel
 import com.example.ecoruta.feature.routes.MisRutasScreen
 import com.example.ecoruta.feature.routes.NuevaRutaScreen
 import com.example.ecoruta.feature.routes.RutasViewModel
@@ -64,6 +69,9 @@ fun EcoRutaApp() {
     )
     val rutasViewModel: RutasViewModel = viewModel(
         factory = RutasViewModel.provideFactory(appContainer)
+    )
+    val reporteViewModel: ReporteViewModel = viewModel(
+        factory = ReporteViewModel.provideFactory(appContainer)
     )
 
     val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
@@ -104,7 +112,14 @@ fun EcoRutaApp() {
 
         NavHost(
             navController = navController,
-            startDestination = RutasApp.INICIO
+            startDestination = RutasApp.INICIO,
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+            predictivePopEnterTransition = { EnterTransition.None },
+            predictivePopExitTransition = { ExitTransition.None },
+            sizeTransform = null
         ) {
             composable(RutasApp.INICIO) {
                 InicioModularScreen(
@@ -114,6 +129,12 @@ fun EcoRutaApp() {
                     },
                     onIrAMisRutas = {
                         navController.navigate(RutasApp.MIS_RUTAS)
+                    },
+                    onIrAReportar = {
+                        navController.navigate(RutasApp.reportar())
+                    },
+                    onIrAAlertas = {
+                        navController.navigate(RutasApp.ALERTAS)
                     },
                     onIrAAjustes = {
                         navController.navigate(RutasApp.AJUSTES)
@@ -160,6 +181,9 @@ fun EcoRutaApp() {
                     estacion = estacion,
                     session = sessionState,
                     onAlternarFavorita = explorarViewModel::alternarFavorita,
+                    onIrAReportarEstacion = { id ->
+                        navController.navigate(RutasApp.reportar(id))
+                    },
                     onSolicitarLoginParaReportar = abrirDialogoLogin,
                     onIrACompararSalidas = {
                         navController.navigate(RutasApp.COMPARAR_SALIDAS)
@@ -211,6 +235,81 @@ fun EcoRutaApp() {
                             session = sessionState,
                             onGuardada = { navController.popBackStack() }
                         )
+                    },
+                    onRegresar = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = RutasApp.REPORTAR_ROUTE,
+                arguments = listOf(
+                    navArgument(RutasApp.ARG_ESTACION_ID) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val estacionInicial = backStackEntry.arguments?.getString(RutasApp.ARG_ESTACION_ID)
+                LaunchedEffect(estacionInicial) {
+                    reporteViewModel.prepararEstacionInicial(estacionInicial)
+                }
+
+                val estaciones by reporteViewModel.estaciones.collectAsStateWithLifecycle()
+                val estacionSeleccionadaId by reporteViewModel.estacionSeleccionadaId.collectAsStateWithLifecycle()
+                val reporteRecienEnviado by reporteViewModel.reporteRecienEnviado.collectAsStateWithLifecycle()
+                val incidentesSeleccionados by reporteViewModel.incidentesSeleccionados.collectAsStateWithLifecycle()
+                val detallesGuardados by reporteViewModel.detallesGuardados.collectAsStateWithLifecycle()
+
+                ReportarScreen(
+                    estaciones = estaciones,
+                    estacionSeleccionadaId = estacionSeleccionadaId,
+                    reporteRecienEnviado = reporteRecienEnviado,
+                    incidentesSeleccionados = incidentesSeleccionados,
+                    detallesGuardados = detallesGuardados,
+                    session = sessionState,
+                    onSeleccionarEstacion = reporteViewModel::seleccionarEstacion,
+                    onReportarNivel = { nivel ->
+                        reporteViewModel.enviarReporteRapido(
+                            nivel = nivel,
+                            session = sessionState,
+                            onRequiereLogin = abrirDialogoLogin
+                        )
+                    },
+                    onAlternarIncidente = reporteViewModel::alternarIncidente,
+                    onGuardarDetalles = reporteViewModel::guardarIncidentesOpcionales,
+                    onNuevoReporte = reporteViewModel::limpiarReporteRecienEnviado,
+                    onIrAAlertas = {
+                        navController.navigate(RutasApp.ALERTAS)
+                    },
+                    onRegresar = { navController.popBackStack() }
+                )
+            }
+
+            composable(RutasApp.ALERTAS) {
+                val alertas by reporteViewModel.alertasFiltradas.collectAsStateWithLifecycle()
+                val filtroActual by reporteViewModel.filtroAlertas.collectAsStateWithLifecycle()
+                val tieneRutas by reporteViewModel.tieneRutasGuardadas.collectAsStateWithLifecycle()
+
+                AlertasScreen(
+                    alertas = alertas,
+                    filtroActual = filtroActual,
+                    tieneRutasGuardadas = tieneRutas,
+                    onCambiarFiltro = reporteViewModel::cambiarFiltroAlertas,
+                    onVotar = { reporteId, esConfirmacionSi ->
+                        reporteViewModel.votarAlerta(
+                            reporteId = reporteId,
+                            esConfirmacionSi = esConfirmacionSi,
+                            session = sessionState,
+                            onRequiereLogin = abrirDialogoLogin
+                        )
+                    },
+                    onSolicitarReportar = {
+                        if (sessionState.puedeReportarYValidar) {
+                            navController.navigate(RutasApp.reportar())
+                        } else {
+                            abrirDialogoLogin()
+                        }
                     },
                     onRegresar = { navController.popBackStack() }
                 )

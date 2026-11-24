@@ -123,7 +123,7 @@ fun LoginRequeridoDialog(
         },
         dismissButton = {
             TextButton(onClick = onSeguirLimitado) {
-                Text("Usar funciones limitadas")
+                Text("Ahora no")
             }
         }
     )

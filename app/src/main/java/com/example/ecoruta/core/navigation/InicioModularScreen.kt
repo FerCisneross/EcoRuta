@@ -1,10 +1,30 @@
 package com.example.ecoruta.core.navigation
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.AltRoute
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,11 +38,11 @@ fun InicioModularScreen(
     session: SessionState,
     onIrAExplorar: () -> Unit,
     onIrAMisRutas: () -> Unit,
+    onIrAReportar: () -> Unit,
+    onIrAAlertas: () -> Unit,
     onIrAAjustes: () -> Unit,
     onSolicitarLoginParaReportar: () -> Unit
 ) {
-    var mensajePrueba by remember { mutableStateOf<String?>(null) }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -42,44 +62,16 @@ fun InicioModularScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    when (session) {
-                        is SessionState.Autenticado -> {
-                            Text(
-                                text = "Sesión activa: ${session.usuario.nombre}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Acceso completo habilitado (consulta, rutas y reportes).",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        SessionState.Invitado -> {
-                            Text(
-                                text = "Modo invitado (funciones limitadas)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Consulta libre de estaciones y rutas. Inicia sesión solo cuando quieras enviar o validar un reporte.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        SessionState.Cargando -> Unit
-                    }
-                }
+            if (session is SessionState.Autenticado) {
+                Text(
+                    text = "Hola, ${session.usuario.nombre}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Text(
@@ -105,26 +97,26 @@ fun InicioModularScreen(
             )
 
             TarjetaModulo(
-                titulo = "Reportar y validar alertas",
-                descripcion = "Envía reportes en dos toques y valida alertas de la comunidad.",
+                titulo = "Reportar ocupación",
+                descripcion = "Envía reportes en dos toques y agrega incidentes opcionales.",
                 icono = Icons.Outlined.Campaign,
                 etiquetaEstado = if (session.puedeReportarYValidar) "Habilitado" else "Requiere cuenta",
                 onClick = {
                     if (session.puedeReportarYValidar) {
-                        mensajePrueba = "Módulo 4 (Reportes): permiso verificado, listo para reportar."
+                        onIrAReportar()
                     } else {
                         onSolicitarLoginParaReportar()
                     }
                 }
             )
 
-            if (mensajePrueba != null) {
-                Text(
-                    text = mensajePrueba!!,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+            TarjetaModulo(
+                titulo = "Alertas vigentes",
+                descripcion = "Consulta reportes activos en tu ruta o en todo el sistema y valídalos.",
+                icono = Icons.Outlined.Notifications,
+                etiquetaEstado = "Disponible",
+                onClick = onIrAAlertas
+            )
         }
     }
 }

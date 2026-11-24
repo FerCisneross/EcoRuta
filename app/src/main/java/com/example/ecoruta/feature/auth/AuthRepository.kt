@@ -11,7 +11,9 @@ class AuthRepository(
 ) {
     val sessionState: Flow<SessionState> = prefsRepo.ajustesFlow.map { ajustes ->
         if (ajustes.sesionLocalActiva) {
-            SessionState.Autenticado(USUARIO_FIJO)
+            SessionState.Autenticado(
+                USUARIO_FIJO.copy(reportesConfirmados = ajustes.reportesConfirmados)
+            )
         } else {
             SessionState.Invitado
         }

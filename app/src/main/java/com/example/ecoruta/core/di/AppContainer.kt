@@ -59,6 +59,8 @@ class AppContainer(context: Context) {
     val reporteRepository: ReporteRepository by lazy {
         ReporteRepository(
             reporteDao = database.reporteDao(),
+            estacionDao = database.estacionDao(),
+            prefsRepo = userPreferencesRepository,
             firestore = firebaseFirestore,
             storage = firebaseStorage
         )

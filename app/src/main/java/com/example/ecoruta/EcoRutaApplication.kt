@@ -19,6 +19,7 @@ class EcoRutaApplication : Application() {
         container = AppContainer(this)
         applicationScope.launch {
             container.estacionRepository.inicializarCatalogoSiVacio()
+            container.reporteRepository.inicializarAlertasInicialesSiVacio()
         }
     }
 }
