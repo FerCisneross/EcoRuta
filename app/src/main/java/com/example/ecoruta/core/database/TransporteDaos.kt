@@ -16,6 +16,9 @@ interface EstacionDao {
     @Query("SELECT * FROM estaciones WHERE id = :id")
     fun observarEstacionPorId(id: String): Flow<EstacionEntity?>
 
+    @Query("SELECT COUNT(*) FROM estaciones")
+    suspend fun contarEstaciones(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarEstaciones(estaciones: List<EstacionEntity>)
 

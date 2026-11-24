@@ -8,9 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,7 +21,7 @@ import com.example.ecoruta.core.model.TemaApp
 import com.example.ecoruta.core.navigation.InicioModularScreen
 import com.example.ecoruta.core.navigation.RutasApp
 import com.example.ecoruta.feature.auth.AuthViewModel
-import com.example.ecoruta.feature.auth.BienvenidaScreen
+import com.example.ecoruta.feature.auth.LoginRequeridoDialog
 import com.example.ecoruta.feature.auth.SessionState
 import com.example.ecoruta.feature.settings.AjustesScreen
 import com.example.ecoruta.ui.theme.EcoRutaTheme
@@ -41,15 +39,26 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun EcoRutaApp() {
     val context = LocalContext.current
+    val appContainer = remember(context) {
+        (context.applicationContext as EcoRutaApplication).container
+    }
     val authViewModel: AuthViewModel = viewModel(
-        factory = AuthViewModel.provideFactory(context)
+        factory = AuthViewModel.provideFactory(appContainer)
     )
 
     val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
     val ajustes by authViewModel.ajustes.collectAsStateWithLifecycle()
     val errorMensaje by authViewModel.errorMensaje.collectAsStateWithLifecycle()
 
-    // Tema dinámico conectado a DataStore (HU-02)
+    var mostrarDialogoLogin by remember { mutableStateOf(false) }
+
+    // Si inició sesión con éxito desde el diálogo, lo cierra automáticamente
+    LaunchedEffect(sessionState) {
+        if (sessionState is SessionState.Autenticado) {
+            mostrarDialogoLogin = false
+        }
+    }
+
     val usarTemaOscuro = when (ajustes.tema) {
         TemaApp.CLARO -> false
         TemaApp.OSCURO -> true
@@ -69,58 +78,19 @@ fun EcoRutaApp() {
 
         val navController = rememberNavController()
 
-        // Sincroniza automáticamente la pantalla actual con los cambios de sesión
-        LaunchedEffect(sessionState) {
-            val rutaActual = navController.currentDestination?.route
-            when (sessionState) {
-                SessionState.NoAutenticado -> {
-                    if (rutaActual != RutasApp.BIENVENIDA) {
-                        navController.navigate(RutasApp.BIENVENIDA) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                }
-                SessionState.Invitado, is SessionState.Autenticado -> {
-                    if (rutaActual == RutasApp.BIENVENIDA) {
-                        navController.navigate(RutasApp.INICIO) {
-                            popUpTo(RutasApp.BIENVENIDA) { inclusive = true }
-                        }
-                    }
-                }
-                SessionState.Cargando -> Unit
-            }
-        }
-
-        val destinoInicial = if (sessionState is SessionState.NoAutenticado) {
-            RutasApp.BIENVENIDA
-        } else {
-            RutasApp.INICIO
-        }
-
         NavHost(
             navController = navController,
-            startDestination = destinoInicial
+            startDestination = RutasApp.INICIO
         ) {
-            composable(RutasApp.BIENVENIDA) {
-                BienvenidaScreen(
-                    errorMensaje = errorMensaje,
-                    onContinuarConGoogle = {
-                        authViewModel.iniciarSesionConGoogle(context)
-                    },
-                    onEntrarSinCuenta = {
-                        authViewModel.entrarSinCuenta()
-                    }
-                )
-            }
-
             composable(RutasApp.INICIO) {
                 InicioModularScreen(
                     session = sessionState,
                     onIrAAjustes = {
                         navController.navigate(RutasApp.AJUSTES)
                     },
-                    onCerrarSesionParaEntrar = {
-                        authViewModel.cerrarSesion()
+                    onSolicitarLoginParaReportar = {
+                        authViewModel.limpiarError()
+                        mostrarDialogoLogin = true
                     }
                 )
             }
@@ -131,10 +101,27 @@ fun EcoRutaApp() {
                     ajustes = ajustes,
                     onCambiarTema = authViewModel::cambiarTema,
                     onCambiarAlertas = authViewModel::cambiarAlertas,
+                    onSolicitarInicioSesion = {
+                        authViewModel.limpiarError()
+                        mostrarDialogoLogin = true
+                    },
                     onCerrarSesion = authViewModel::cerrarSesion,
                     onRegresar = { navController.popBackStack() }
                 )
             }
+        }
+
+        if (mostrarDialogoLogin) {
+            LoginRequeridoDialog(
+                errorMensaje = errorMensaje,
+                onIniciarSesion = { correo, contrasena ->
+                    authViewModel.iniciarSesionConCredenciales(correo, contrasena)
+                },
+                onSeguirLimitado = {
+                    authViewModel.limpiarError()
+                    mostrarDialogoLogin = false
+                }
+            )
         }
     }
 }

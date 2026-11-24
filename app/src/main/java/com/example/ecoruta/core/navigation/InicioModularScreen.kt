@@ -17,7 +17,7 @@ import com.example.ecoruta.feature.auth.SessionState
 fun InicioModularScreen(
     session: SessionState,
     onIrAAjustes: () -> Unit,
-    onCerrarSesionParaEntrar: () -> Unit
+    onSolicitarLoginParaReportar: () -> Unit
 ) {
     var mensajePrueba by remember { mutableStateOf<String?>(null) }
 
@@ -43,7 +43,6 @@ fun InicioModularScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Estado de sesión y control de rol
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -66,24 +65,17 @@ fun InicioModularScreen(
                         }
                         SessionState.Invitado -> {
                             Text(
-                                text = "Modo invitado (solo lectura)",
+                                text = "Modo invitado (funciones limitadas)",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Puedes consultar mapa y rutas. Inicia sesión con Google para reportar o confirmar alertas.",
+                                text = "Consulta libre de estaciones y rutas. Inicia sesión solo cuando quieras enviar o validar un reporte.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            TextButton(
-                                onClick = onCerrarSesionParaEntrar,
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text("Iniciar sesión con Google")
-                            }
                         }
-                        else -> Unit
+                        SessionState.Cargando -> Unit
                     }
                 }
             }
@@ -94,38 +86,33 @@ fun InicioModularScreen(
                 fontWeight = FontWeight.SemiBold
             )
 
-            // 2. Accesos modulares (Lectura disponible para todos)
             TarjetaModulo(
                 titulo = "Exploración y mapa",
                 descripcion = "Consulta de ocupación, detalle de estación y comparar salidas.",
                 icono = Icons.Outlined.Map,
-                habilitado = true,
                 etiquetaEstado = "Disponible",
-                onClick = { mensajePrueba = "Módulo 2 (Exploración): acceso permitido." }
+                onClick = { mensajePrueba = "Módulo 2 (Exploración): acceso libre." }
             )
 
             TarjetaModulo(
                 titulo = "Mis rutas habituales",
                 descripcion = "Registro y monitoreo de trayectos frecuentes.",
                 icono = Icons.Outlined.AltRoute,
-                habilitado = true,
                 etiquetaEstado = "Disponible",
-                onClick = { mensajePrueba = "Módulo 3 (Mis rutas): acceso permitido." }
+                onClick = { mensajePrueba = "Módulo 3 (Mis rutas): acceso libre." }
             )
 
-            // 3. Acción restringida para invitados (HU-01)
             TarjetaModulo(
                 titulo = "Reportar y validar alertas",
-                descripcion = if (session.puedeReportarYValidar) {
-                    "Envía reportes en dos toques y valida alertas de la comunidad."
-                } else {
-                    "Requiere iniciar sesión con Google para evitar reportes falsos."
-                },
+                descripcion = "Envía reportes en dos toques y valida alertas de la comunidad.",
                 icono = Icons.Outlined.Campaign,
-                habilitado = session.puedeReportarYValidar,
-                etiquetaEstado = if (session.puedeReportarYValidar) "Habilitado" else "Solo usuarios",
+                etiquetaEstado = if (session.puedeReportarYValidar) "Habilitado" else "Requiere cuenta",
                 onClick = {
-                    mensajePrueba = "Módulo 4 (Reportes): permiso de usuario verificado."
+                    if (session.puedeReportarYValidar) {
+                        mensajePrueba = "Módulo 4 (Reportes): permiso verificado, listo para reportar."
+                    } else {
+                        onSolicitarLoginParaReportar()
+                    }
                 }
             )
 
@@ -145,13 +132,11 @@ private fun TarjetaModulo(
     titulo: String,
     descripcion: String,
     icono: ImageVector,
-    habilitado: Boolean,
     etiquetaEstado: String,
     onClick: () -> Unit
 ) {
     OutlinedCard(
         onClick = onClick,
-        enabled = habilitado,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -161,11 +146,7 @@ private fun TarjetaModulo(
             Icon(
                 imageVector = icono,
                 contentDescription = null,
-                tint = if (habilitado) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                }
+                tint = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -184,11 +165,7 @@ private fun TarjetaModulo(
             Text(
                 text = etiquetaEstado,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (habilitado) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
-                }
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

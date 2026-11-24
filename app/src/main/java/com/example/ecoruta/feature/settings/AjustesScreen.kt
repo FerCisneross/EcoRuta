@@ -23,6 +23,7 @@ fun AjustesScreen(
     ajustes: AjustesUsuario,
     onCambiarTema: (TemaApp) -> Unit,
     onCambiarAlertas: (incidentes: Boolean?, saturacion: Boolean?, resumen: Boolean?) -> Unit,
+    onSolicitarInicioSesion: () -> Unit,
     onCerrarSesion: () -> Unit,
     onRegresar: () -> Unit
 ) {
@@ -151,18 +152,24 @@ fun AjustesScreen(
 
             HorizontalDivider()
 
-            // Botón de cierre de sesión / salir de modo invitado
-            OutlinedButton(
-                onClick = onCerrarSesion,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                Text(
-                    if (session is SessionState.Autenticado) "Cerrar sesión"
-                    else "Salir del modo invitado"
-                )
+            // Botón de cierre de sesión / inicio de sesión
+            if (session is SessionState.Autenticado) {
+                OutlinedButton(
+                    onClick = onCerrarSesion,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Cerrar sesión")
+                }
+            } else {
+                Button(
+                    onClick = onSolicitarInicioSesion,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Iniciar sesión")
+                }
             }
         }
     }

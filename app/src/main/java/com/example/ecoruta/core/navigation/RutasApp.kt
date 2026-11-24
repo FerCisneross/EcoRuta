@@ -2,7 +2,6 @@ package com.example.ecoruta.core.navigation
 
 object RutasApp {
     // Módulo 1: Acceso y configuración (Entrega 1)
-    const val BIENVENIDA = "bienvenida"
     const val INICIO = "inicio"
     const val AJUSTES = "ajustes"
 
