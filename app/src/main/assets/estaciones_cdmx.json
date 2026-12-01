@@ -1,0 +1,242 @@
+[
+  {
+    "id": "est_upiicsa",
+    "nombre": "UPIICSA",
+    "linea": "Metrobús Línea 2",
+    "latitud": 19.3958,
+    "longitud": -99.0919,
+    "ocupacionActual": "NORMAL",
+    "confirmacionesActuales": 5,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_coyuya",
+    "nombre": "Coyuya",
+    "linea": "Metrobús L2 / Metro L8",
+    "latitud": 19.3986,
+    "longitud": -99.1135,
+    "ocupacionActual": "NORMAL",
+    "confirmacionesActuales": 4,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "NORMAL",
+      "18:00 - 21:00": "LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_pantitlan",
+    "nombre": "Pantitlán",
+    "linea": "Metro L1 / L5 / L9 / LA",
+    "latitud": 19.4153,
+    "longitud": -99.0722,
+    "ocupacionActual": "MUY_LLENO",
+    "confirmacionesActuales": 8,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "LLENO",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_velodromo",
+    "nombre": "Velódromo",
+    "linea": "Metro Línea 9",
+    "latitud": 19.4086,
+    "longitud": -99.1030,
+    "ocupacionActual": "NORMAL",
+    "confirmacionesActuales": 3,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "NORMAL",
+      "18:00 - 21:00": "LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_puebla",
+    "nombre": "Puebla",
+    "linea": "Metro Línea 9",
+    "latitud": 19.4067,
+    "longitud": -99.0823,
+    "ocupacionActual": "LLENO",
+    "confirmacionesActuales": 3,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "NORMAL",
+      "18:00 - 21:00": "LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_jamaica",
+    "nombre": "Jamaica",
+    "linea": "Metro L4 / L9",
+    "latitud": 19.4089,
+    "longitud": -99.1221,
+    "ocupacionActual": "LLENO",
+    "confirmacionesActuales": 4,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_chabacano",
+    "nombre": "Chabacano",
+    "linea": "Metro L2 / L8 / L9",
+    "latitud": 19.4084,
+    "longitud": -99.1356,
+    "ocupacionActual": "MUY_LLENO",
+    "confirmacionesActuales": 6,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "LLENO",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_pino_suarez",
+    "nombre": "Pino Suárez",
+    "linea": "Metro L1 / L2",
+    "latitud": 19.4253,
+    "longitud": -99.1331,
+    "ocupacionActual": "LLENO",
+    "confirmacionesActuales": 5,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "LLENO",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_balderas",
+    "nombre": "Balderas",
+    "linea": "Metro L1 / L3",
+    "latitud": 19.4274,
+    "longitud": -99.1490,
+    "ocupacionActual": "LLENO",
+    "confirmacionesActuales": 5,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "LLENO",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_tacubaya",
+    "nombre": "Tacubaya",
+    "linea": "Metro L1 / L7 / L9",
+    "latitud": 19.4032,
+    "longitud": -99.1871,
+    "ocupacionActual": "MUY_LLENO",
+    "confirmacionesActuales": 6,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "LLENO",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_constitucion_1917",
+    "nombre": "Constitución de 1917",
+    "linea": "Metro Línea 8",
+    "latitud": 19.3458,
+    "longitud": -99.0638,
+    "ocupacionActual": "NORMAL",
+    "confirmacionesActuales": 4,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "NORMAL",
+      "18:00 - 21:00": "LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_iztapalapa",
+    "nombre": "Iztapalapa",
+    "linea": "Metro Línea 8",
+    "latitud": 19.3578,
+    "longitud": -99.0936,
+    "ocupacionActual": "VACIO",
+    "confirmacionesActuales": 2,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "LLENO",
+      "10:00 - 14:00": "VACIO",
+      "14:00 - 18:00": "NORMAL",
+      "18:00 - 21:00": "LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_tepalcates",
+    "nombre": "Tepalcates",
+    "linea": "Metro LA / Metrobús L2",
+    "latitud": 19.3913,
+    "longitud": -99.0464,
+    "ocupacionActual": "LLENO",
+    "confirmacionesActuales": 4,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "NORMAL",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "VACIO"
+    }
+  },
+  {
+    "id": "est_buenavista",
+    "nombre": "Buenavista",
+    "linea": "Metrobús L1 / L3 / L4 / Suburbano",
+    "latitud": 19.4465,
+    "longitud": -99.1526,
+    "ocupacionActual": "LLENO",
+    "confirmacionesActuales": 5,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "NORMAL",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  },
+  {
+    "id": "est_indios_verdes",
+    "nombre": "Indios Verdes",
+    "linea": "Metro L3 / Metrobús L1",
+    "latitud": 19.4954,
+    "longitud": -99.1194,
+    "ocupacionActual": "MUY_LLENO",
+    "confirmacionesActuales": 7,
+    "promedioHistoricoJson": {
+      "06:00 - 10:00": "MUY_LLENO",
+      "10:00 - 14:00": "LLENO",
+      "14:00 - 18:00": "LLENO",
+      "18:00 - 21:00": "MUY_LLENO",
+      "21:00 - 00:00": "NORMAL"
+    }
+  }
+]

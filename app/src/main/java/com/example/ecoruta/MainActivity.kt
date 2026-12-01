@@ -4,44 +4,467 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.AltRoute
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.ecoruta.core.di.AppContainer
+import com.example.ecoruta.core.model.TemaApp
+import com.example.ecoruta.core.navigation.RutasApp
+import com.example.ecoruta.feature.auth.AuthViewModel
+import com.example.ecoruta.feature.auth.LoginRequeridoDialog
+import com.example.ecoruta.feature.auth.SessionState
+import com.example.ecoruta.feature.explore.CompararSalidasScreen
+import com.example.ecoruta.feature.explore.DetalleEstacionScreen
+import com.example.ecoruta.feature.explore.ExplorarScreen
+import com.example.ecoruta.feature.explore.ExplorarViewModel
+import com.example.ecoruta.feature.offline.BannerSinConexion
+import com.example.ecoruta.feature.reporting.AlertasScreen
+import com.example.ecoruta.feature.reporting.ReportarScreen
+import com.example.ecoruta.feature.reporting.ReporteViewModel
+import com.example.ecoruta.feature.routes.MisRutasScreen
+import com.example.ecoruta.feature.routes.NuevaRutaScreen
+import com.example.ecoruta.feature.routes.RutasViewModel
+import com.example.ecoruta.feature.settings.AjustesScreen
 import com.example.ecoruta.ui.theme.EcoRutaTheme
+
+private data class PestanaPrincipal(
+    val ruta: String,
+    val etiqueta: String,
+    val iconoInactivo: ImageVector,
+    val iconoActivo: ImageVector
+)
+
+private val PESTANAS_BARRA_INFERIOR = listOf(
+    PestanaPrincipal(
+        ruta = RutasApp.EXPLORAR,
+        etiqueta = "Mapa",
+        iconoInactivo = Icons.Outlined.Map,
+        iconoActivo = Icons.Filled.Map
+    ),
+    PestanaPrincipal(
+        ruta = RutasApp.MIS_RUTAS,
+        etiqueta = "Rutas",
+        iconoInactivo = Icons.AutoMirrored.Outlined.AltRoute,
+        iconoActivo = Icons.AutoMirrored.Outlined.AltRoute
+    ),
+    PestanaPrincipal(
+        ruta = RutasApp.ALERTAS,
+        etiqueta = "Alertas",
+        iconoInactivo = Icons.Outlined.Notifications,
+        iconoActivo = Icons.Filled.Notifications
+    ),
+    PestanaPrincipal(
+        ruta = RutasApp.AJUSTES,
+        etiqueta = "Ajustes",
+        iconoInactivo = Icons.Outlined.Settings,
+        iconoActivo = Icons.Filled.Settings
+    )
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val appContainer = (application as EcoRutaApplication).container
         setContent {
-            EcoRutaTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
+            EcoRutaRoot(appContainer = appContainer)
         }
     }
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
+private fun EcoRutaRoot(appContainer: AppContainer) {
+    val authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModel.provideFactory(appContainer)
     )
-}
+    val explorarViewModel: ExplorarViewModel = viewModel(
+        factory = ExplorarViewModel.provideFactory(appContainer)
+    )
+    val rutasViewModel: RutasViewModel = viewModel(
+        factory = RutasViewModel.provideFactory(appContainer)
+    )
+    val reporteViewModel: ReporteViewModel = viewModel(
+        factory = ReporteViewModel.provideFactory(appContainer)
+    )
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    EcoRutaTheme {
-        Greeting("Android")
+    val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
+    val ajustes by authViewModel.ajustes.collectAsStateWithLifecycle()
+    val errorLogin by authViewModel.errorMensaje.collectAsStateWithLifecycle()
+    val mensajeNotificacion by authViewModel.mensajeNotificacion.collectAsStateWithLifecycle()
+    val estaConectado by appContainer.networkMonitor.estaConectado.collectAsStateWithLifecycle()
+    val reportesPendientes by reporteViewModel.reportesPendientesCount.collectAsStateWithLifecycle()
+
+    val modoOscuro = when (ajustes.tema) {
+        TemaApp.CLARO -> false
+        TemaApp.OSCURO -> true
+        TemaApp.SISTEMA -> isSystemInDarkTheme()
+    }
+
+    EcoRutaTheme(darkTheme = modoOscuro) {
+        val navController = rememberNavController()
+        val backStackEntry by navController.currentBackStackEntryAsState()
+        val rutaActual = backStackEntry?.destination?.route
+        val mostrarBarraInferior = rutaActual in RutasApp.PESTANAS_PRINCIPALES
+
+        var mostrarDialogoLogin by remember { mutableStateOf(false) }
+
+        LaunchedEffect(sessionState) {
+            if (sessionState is SessionState.Autenticado && mostrarDialogoLogin) {
+                mostrarDialogoLogin = false
+                authViewModel.limpiarError()
+            }
+        }
+
+        fun abrirLogin() {
+            authViewModel.limpiarError()
+            mostrarDialogoLogin = true
+        }
+
+        fun navegarAReportar(estacionId: String? = null) {
+            navController.navigate(RutasApp.reportar(estacionId)) {
+                launchSingleTop = true
+            }
+        }
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                BannerSinConexion(
+                    estaConectado = estaConectado,
+                    reportesPendientes = reportesPendientes
+                )
+            },
+            bottomBar = {
+                if (mostrarBarraInferior) {
+                    NavigationBar {
+                        PESTANAS_BARRA_INFERIOR.forEach { pestana ->
+                            val seleccionada = rutaActual == pestana.ruta
+                            NavigationBarItem(
+                                selected = seleccionada,
+                                onClick = {
+                                    if (!seleccionada) {
+                                        navController.navigate(pestana.ruta) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (seleccionada) {
+                                            pestana.iconoActivo
+                                        } else {
+                                            pestana.iconoInactivo
+                                        },
+                                        contentDescription = pestana.etiqueta
+                                    )
+                                },
+                                label = { Text(pestana.etiqueta) }
+                            )
+                        }
+                    }
+                }
+            },
+            floatingActionButton = {
+                if (mostrarBarraInferior) {
+                    ExtendedFloatingActionButton(
+                        onClick = { navegarAReportar() },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Campaign,
+                                contentDescription = null
+                            )
+                        },
+                        text = { Text("Reportar") }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            val navHostModifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding()
+                )
+                .let { mod ->
+                    if (!estaConectado) {
+                        mod.consumeWindowInsets(WindowInsets.statusBars)
+                    } else {
+                        mod
+                    }
+                }
+
+            NavHost(
+                navController = navController,
+                startDestination = RutasApp.EXPLORAR,
+                modifier = navHostModifier,
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
+                sizeTransform = null
+            ) {
+                composable(RutasApp.EXPLORAR) {
+                    val busqueda by explorarViewModel.busqueda.collectAsStateWithLifecycle()
+                    val favoritas by explorarViewModel.estacionesFavoritas.collectAsStateWithLifecycle()
+                    val estaciones by explorarViewModel.estacionesFiltradas.collectAsStateWithLifecycle()
+                    val ubicacionUsuario by explorarViewModel.ubicacionUsuario.collectAsStateWithLifecycle()
+                    val cargandoUbicacion by explorarViewModel.cargandoUbicacion.collectAsStateWithLifecycle()
+
+                    ExplorarScreen(
+                        busqueda = busqueda,
+                        estacionesFavoritas = favoritas,
+                        estaciones = estaciones,
+                        ubicacionUsuario = ubicacionUsuario,
+                        cargandoUbicacion = cargandoUbicacion,
+                        tienePermisoUbicacion = explorarViewModel.tienePermisoUbicacion(),
+                        esModoOscuro = modoOscuro,
+                        onBusquedaChange = explorarViewModel::actualizarBusqueda,
+                        onSolicitarUbicacion = explorarViewModel::actualizarUbicacionUsuario,
+                        onSeleccionarEstacionDetalle = { estacionId ->
+                            navController.navigate(RutasApp.detalleEstacion(estacionId))
+                        },
+                        onReportarEstacion = { estacionId ->
+                            navegarAReportar(estacionId)
+                        },
+                        onAlternarFavorita = explorarViewModel::alternarFavorita,
+                        onIrACompararSalidas = {
+                            navController.navigate(RutasApp.COMPARAR_SALIDAS)
+                        }
+                    )
+                }
+
+                composable(
+                    route = RutasApp.DETALLE_ESTACION,
+                    arguments = listOf(
+                        navArgument(RutasApp.ARG_ESTACION_ID) { type = NavType.StringType }
+                    )
+                ) { entry ->
+                    val estacionId = entry.arguments?.getString(RutasApp.ARG_ESTACION_ID).orEmpty()
+                    val estacion by remember(estacionId) {
+                        explorarViewModel.observarEstacion(estacionId)
+                    }.collectAsStateWithLifecycle(initialValue = null)
+                    val reportesEstacion by remember(estacionId) {
+                        reporteViewModel.observarReportesEstacion(estacionId)
+                    }.collectAsStateWithLifecycle(initialValue = emptyList())
+
+                    DetalleEstacionScreen(
+                        estacion = estacion,
+                        reportesEstacion = reportesEstacion,
+                        estaConectado = estaConectado,
+                        onAlternarFavorita = explorarViewModel::alternarFavorita,
+                        onIrAReportarEstacion = { id -> navegarAReportar(id) },
+                        onIrACompararSalidas = {
+                            navController.navigate(RutasApp.COMPARAR_SALIDAS)
+                        },
+                        onRegresar = { navController.popBackStack() }
+                    )
+                }
+
+                composable(RutasApp.COMPARAR_SALIDAS) {
+                    val alternativas by explorarViewModel.alternativasSalida.collectAsStateWithLifecycle()
+                    CompararSalidasScreen(
+                        alternativas = alternativas,
+                        onRegresar = { navController.popBackStack() }
+                    )
+                }
+
+                composable(RutasApp.MIS_RUTAS) {
+                    val rutas by rutasViewModel.rutasConEstado.collectAsStateWithLifecycle()
+                    val recomendacionIa by rutasViewModel.recomendacionIa.collectAsStateWithLifecycle()
+                    val cargandoRecomendacion by rutasViewModel.cargandoRecomendacion.collectAsStateWithLifecycle()
+
+                    MisRutasScreen(
+                        rutas = rutas,
+                        recomendacionIa = recomendacionIa,
+                        cargandoRecomendacion = cargandoRecomendacion,
+                        session = sessionState,
+                        onActualizarRecomendacion = rutasViewModel::actualizarRecomendacion,
+                        onAgregarRuta = {
+                            navController.navigate(RutasApp.NUEVA_RUTA)
+                        },
+                        onEliminarRuta = { ruta ->
+                            rutasViewModel.eliminarRuta(ruta, sessionState)
+                        }
+                    )
+                }
+
+                composable(RutasApp.NUEVA_RUTA) {
+                    val estaciones by rutasViewModel.estaciones.collectAsStateWithLifecycle()
+                    NuevaRutaScreen(
+                        estaciones = estaciones,
+                        session = sessionState,
+                        onGuardarRuta = { nombre, origenId, destinoId, medios, dias, hora, alertasActivas ->
+                            rutasViewModel.guardarRuta(
+                                nombre = nombre,
+                                origenId = origenId,
+                                destinoId = destinoId,
+                                mediosTransporte = medios,
+                                diasSemana = dias,
+                                horaSalida = hora,
+                                alertasActivas = alertasActivas,
+                                session = sessionState,
+                                onGuardada = { navController.popBackStack() }
+                            )
+                        },
+                        onRegresar = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = RutasApp.REPORTAR_ROUTE,
+                    arguments = listOf(
+                        navArgument(RutasApp.ARG_ESTACION_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        }
+                    )
+                ) { entry ->
+                    val estacionInicialId = entry.arguments?.getString(RutasApp.ARG_ESTACION_ID)
+                    LaunchedEffect(estacionInicialId) {
+                        reporteViewModel.prepararEstacionInicial(estacionInicialId)
+                    }
+
+                    val estaciones by reporteViewModel.estaciones.collectAsStateWithLifecycle()
+                    val estacionSeleccionadaId by reporteViewModel.estacionSeleccionadaId.collectAsStateWithLifecycle()
+                    val reporteRecienEnviado by reporteViewModel.reporteRecienEnviado.collectAsStateWithLifecycle()
+                    val incidentesSeleccionados by reporteViewModel.incidentesSeleccionados.collectAsStateWithLifecycle()
+                    val detallesGuardados by reporteViewModel.detallesGuardados.collectAsStateWithLifecycle()
+                    val fotoPreviewUri by reporteViewModel.fotoPreviewUri.collectAsStateWithLifecycle()
+                    val subiendoFoto by reporteViewModel.subiendoFoto.collectAsStateWithLifecycle()
+                    val progresoSubidaFoto by reporteViewModel.progresoSubidaFoto.collectAsStateWithLifecycle()
+                    val mensajeFoto by reporteViewModel.mensajeFoto.collectAsStateWithLifecycle()
+                    val estadoGps by reporteViewModel.estadoGps.collectAsStateWithLifecycle()
+
+                    ReportarScreen(
+                        estaciones = estaciones,
+                        estacionSeleccionadaId = estacionSeleccionadaId,
+                        reporteRecienEnviado = reporteRecienEnviado,
+                        incidentesSeleccionados = incidentesSeleccionados,
+                        detallesGuardados = detallesGuardados,
+                        fotoPreviewUri = fotoPreviewUri,
+                        subiendoFoto = subiendoFoto,
+                        progresoSubidaFoto = progresoSubidaFoto,
+                        mensajeFoto = mensajeFoto,
+                        estadoGps = estadoGps,
+                        tienePermisoUbicacion = reporteViewModel.tienePermisoUbicacion(),
+                        onResultadoPermisoUbicacion = reporteViewModel::registrarResultadoPermisoUbicacion,
+                        onActualizarUbicacion = reporteViewModel::actualizarUbicacionGps,
+                        onSeleccionarEstacion = reporteViewModel::seleccionarEstacion,
+                        onReportarNivel = { nivel ->
+                            reporteViewModel.enviarReporteRapido(
+                                nivel = nivel,
+                                session = sessionState
+                            )
+                        },
+                        onAlternarIncidente = reporteViewModel::alternarIncidente,
+                        onCrearUriCamara = reporteViewModel::crearUriTemporalCamara,
+                        onFotoSeleccionada = reporteViewModel::adjuntarFotoReporte,
+                        onGuardarDetalles = reporteViewModel::guardarIncidentesOpcionales,
+                        onNuevoReporte = reporteViewModel::limpiarReporteRecienEnviado,
+                        onIrAAlertas = {
+                            navController.navigate(RutasApp.ALERTAS) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onRegresar = { navController.popBackStack() }
+                    )
+                }
+
+                composable(RutasApp.ALERTAS) {
+                    val alertas by reporteViewModel.alertasFiltradas.collectAsStateWithLifecycle()
+                    val filtroActual by reporteViewModel.filtroAlertas.collectAsStateWithLifecycle()
+                    val tieneRutas by reporteViewModel.tieneRutasGuardadas.collectAsStateWithLifecycle()
+
+                    AlertasScreen(
+                        alertas = alertas,
+                        filtroActual = filtroActual,
+                        tieneRutasGuardadas = tieneRutas,
+                        onCambiarFiltro = reporteViewModel::cambiarFiltroAlertas,
+                        onVotar = { reporteId, esConfirmacionSi ->
+                            reporteViewModel.votarAlerta(
+                                reporteId = reporteId,
+                                esConfirmacionSi = esConfirmacionSi,
+                                session = sessionState
+                            )
+                        }
+                    )
+                }
+
+                composable(RutasApp.AJUSTES) {
+                    AjustesScreen(
+                        session = sessionState,
+                        ajustes = ajustes,
+                        tienePermisoNotificaciones = authViewModel::tienePermisoNotificaciones,
+                        mensajeNotificacion = mensajeNotificacion,
+                        onCambiarTema = authViewModel::cambiarTema,
+                        onCambiarAlertas = authViewModel::cambiarAlertas,
+                        onProbarAlertaAhora = authViewModel::probarAlertaAhora,
+                        onPermisoNotificacionesDenegado = authViewModel::registrarPermisoNotificacionesDenegado,
+                        onSolicitarInicioSesion = { abrirLogin() },
+                        onCerrarSesion = authViewModel::cerrarSesion
+                    )
+                }
+            }
+        }
+
+        if (mostrarDialogoLogin) {
+            LoginRequeridoDialog(
+                errorMensaje = errorLogin,
+                onIniciarSesion = { correo, contrasena ->
+                    authViewModel.iniciarSesionConCredenciales(correo, contrasena)
+                },
+                onSeguirLimitado = {
+                    mostrarDialogoLogin = false
+                    authViewModel.limpiarError()
+                }
+            )
+        }
     }
 }
