@@ -11,10 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import java.io.File
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 class EcoRutaApplication : Application() {
 
@@ -51,11 +47,5 @@ class EcoRutaApplication : Application() {
         val tileCache = File(basePath, "tiles").apply { mkdirs() }
         osmdroidConfig.osmdroidBasePath = basePath
         osmdroidConfig.osmdroidTileCache = tileCache
-    }
-        container = AppContainer(this)
-        applicationScope.launch {
-            container.estacionRepository.inicializarCatalogoSiVacio()
-            container.reporteRepository.inicializarAlertasInicialesSiVacio()
-        }
     }
 }

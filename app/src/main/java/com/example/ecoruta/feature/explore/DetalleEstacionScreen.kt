@@ -1,8 +1,10 @@
 package com.example.ecoruta.feature.explore
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,12 +24,10 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Train
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -37,16 +35,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,7 +53,11 @@ import coil.compose.AsyncImage
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.core.database.ReporteEntity
 import com.example.ecoruta.core.model.NivelOcupacion
+import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.components.TarjetaSenaletica
+import com.example.ecoruta.ui.theme.CdmxClaroSecondary
+import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
 import org.json.JSONObject
 import java.util.Calendar
 import kotlin.math.max
@@ -64,16 +67,6 @@ private data class FranjaHistorica(
     val nivel: NivelOcupacion,
     val esActual: Boolean
 )
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.example.ecoruta.core.database.EstacionEntity
-import com.example.ecoruta.feature.auth.SessionState
-import com.example.ecoruta.ui.components.BadgeOcupacion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,17 +76,19 @@ fun DetalleEstacionScreen(
     estaConectado: Boolean,
     onAlternarFavorita: (EstacionEntity) -> Unit,
     onIrAReportarEstacion: (String) -> Unit,
-    session: SessionState,
-    onAlternarFavorita: (EstacionEntity) -> Unit,
-    onIrAReportarEstacion: (String) -> Unit,
-    onSolicitarLoginParaReportar: () -> Unit,
     onIrACompararSalidas: () -> Unit,
     onRegresar: () -> Unit
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(estacion?.nombre ?: "Detalle de estación") },
+                title = {
+                    Text(
+                        text = estacion?.nombre ?: "Detalle de estación",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onRegresar) {
                         Icon(
@@ -124,7 +119,10 @@ fun DetalleEstacionScreen(
                             )
                         }
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { padding ->
@@ -144,6 +142,7 @@ fun DetalleEstacionScreen(
             return@Scaffold
         }
 
+        val tokens = EcoRutaThemeTokens.colors
         val franjasHistoricas = remember(estacion.promedioHistoricoJson) {
             parsearPromedioHistorico(estacion.promedioHistoricoJson)
         }
@@ -158,65 +157,57 @@ fun DetalleEstacionScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            TarjetaSenaletica(
+                colorBarraLateral = tokens.colorOcupacion(estacion.ocupacionActual)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Train,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column {
-                            Text(
-                                text = estacion.nombre,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = estacion.linea,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    HorizontalDivider()
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Train,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = if (estaConectado) "Estado actual" else "Último estado guardado",
-                            text = "Estado actual",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium
+                            text = estacion.nombre,
+                            style = MaterialTheme.typography.headlineSmall
                         )
-                        BadgeOcupacion(nivel = estacion.ocupacionActual)
+                        BadgeLineaCdmx(lineaTexto = estacion.linea)
                     }
+                }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.People,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${estacion.confirmacionesActuales} confirmaciones recientes de la comunidad",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (estaConectado) "Estado actual" else "Último estado guardado",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    BadgeOcupacion(nivel = estacion.ocupacionActual)
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.People,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "${estacion.confirmacionesActuales} confirmaciones recientes de la comunidad",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -231,8 +222,7 @@ fun DetalleEstacionScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Reportes recientes en esta estación",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleSmall
                     )
 
                     reportesEstacion.forEach { reporte ->
@@ -244,49 +234,42 @@ fun DetalleEstacionScreen(
                 }
             }
 
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            TarjetaSenaletica(colorBarraLateral = MaterialTheme.colorScheme.primary) {
+                Text(
+                    text = "Estación favorita",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = if (estacion.esFavorita) {
+                        "Esta estación aparece fijada en los accesos rápidos del mapa."
+                    } else {
+                        "Guarda esta estación como favorita para ubicarla más rápido en el mapa."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FilledTonalButton(
+                    onClick = { onAlternarFavorita(estacion) },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Estación favorita",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                    Icon(
+                        imageVector = if (estacion.esFavorita) {
+                            Icons.Filled.Star
+                        } else {
+                            Icons.Outlined.StarBorder
+                        },
+                        contentDescription = null
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (estacion.esFavorita) {
-                            "Esta estación aparece fijada en los accesos rápidos del mapa."
+                            "Quitar de favoritas"
                         } else {
-                            "Guarda esta estación como favorita para ubicarla más rápido en el mapa."
-                            "Esta estación aparece fijada al inicio de la pantalla de exploración."
-                        } else {
-                            "Guarda esta estación como favorita para consultar su ocupación más rápido."
+                            "Marcar como favorita"
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontWeight = FontWeight.Bold
                     )
-                    FilledTonalButton(
-                        onClick = { onAlternarFavorita(estacion) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = if (estacion.esFavorita) {
-                                Icons.Filled.Star
-                            } else {
-                                Icons.Outlined.StarBorder
-                            },
-                            contentDescription = null
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            if (estacion.esFavorita) {
-                                "Quitar de favoritas"
-                            } else {
-                                "Marcar como favorita"
-                            }
-                        )
-                    }
                 }
             }
 
@@ -294,13 +277,11 @@ fun DetalleEstacionScreen(
 
             Button(
                 onClick = { onIrAReportarEstacion(estacion.id) },
-                onClick = {
-                    if (session.puedeReportarYValidar) {
-                        onIrAReportarEstacion(estacion.id)
-                    } else {
-                        onSolicitarLoginParaReportar()
-                    }
-                },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CdmxClaroSecondary,
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
@@ -308,11 +289,13 @@ fun DetalleEstacionScreen(
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Reportar aquí")
+                Text("REPORTAR AQUÍ", fontWeight = FontWeight.ExtraBold)
             }
 
             OutlinedButton(
                 onClick = onIrACompararSalidas,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
@@ -320,7 +303,7 @@ fun DetalleEstacionScreen(
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Comparar salidas alternativas")
+                Text("COMPARAR SALIDAS ALTERNATIVAS", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -331,87 +314,89 @@ private fun TarjetaPromedioHistorico(
     franjas: List<FranjaHistorica>,
     estaConectado: Boolean
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+    TarjetaSenaletica(
+        colorBarraLateral = MaterialTheme.colorScheme.secondary,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.History,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+            Icon(
+                imageVector = Icons.Outlined.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary
+            )
+            Column {
+                Text(
+                    text = "Promedio histórico estimado",
+                    style = MaterialTheme.typography.titleSmall
                 )
-                Column {
-                    Text(
-                        text = "Promedio histórico estimado",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = if (!estaConectado) {
-                            "Sin conexión: estimación local por franja horaria."
-                        } else {
-                            "Sin reportes vigentes: ocupación habitual por franja horaria."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            HorizontalDivider()
-
-            franjas.forEach { franja ->
-                val filaModifier = Modifier.fillMaxWidth()
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (franja.esActual) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                Text(
+                    text = if (!estaConectado) {
+                        "Sin conexión: estimación local por franja horaria."
                     } else {
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+                        "Sin reportes vigentes: ocupación habitual por franja horaria."
                     },
-                    modifier = filaModifier
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        franjas.forEach { franja ->
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (franja.esActual) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                },
+                border = if (franja.esActual) {
+                    BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    null
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = franja.horario,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (franja.esActual) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                }
-                            )
-                            if (franja.esActual) {
+                        Text(
+                            text = franja.horario,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (franja.esActual) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Medium
+                            }
+                        )
+                        if (franja.esActual) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ) {
                                 Text(
-                                    text = "Ahora",
+                                    text = "AHORA",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
                         }
-                        BadgeOcupacion(nivel = franja.nivel)
                     }
+                    BadgeOcupacion(nivel = franja.nivel)
                 }
             }
         }
@@ -420,7 +405,7 @@ private fun TarjetaPromedioHistorico(
 
 private fun parsearPromedioHistorico(json: String): List<FranjaHistorica> {
     if (json.isBlank() || json == "{}") return emptyList()
-    val horaActual = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val horaActual = Calendar.getInstance()[Calendar.HOUR_OF_DAY]
     return runCatching {
         val obj = JSONObject(json)
         val resultado = mutableListOf<FranjaHistorica>()
@@ -455,6 +440,7 @@ private fun TarjetaReporteEstacion(
     reporte: ReporteEntity,
     nombreEstacion: String
 ) {
+    val tokens = EcoRutaThemeTokens.colors
     val fotoModelo = reporte.fotoRemotaUrl?.takeIf { it.isNotBlank() }
         ?: reporte.fotoLocalUri?.takeIf { it.isNotBlank() }
     val minutosRestantes = max(
@@ -462,55 +448,53 @@ private fun TarjetaReporteEstacion(
         (reporte.expiraEn - System.currentTimeMillis() + 59_999L) / 60_000L
     )
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+    TarjetaSenaletica(
+        colorBarraLateral = tokens.colorOcupacion(reporte.nivel),
+        contentPadding = PaddingValues(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            BadgeOcupacion(nivel = reporte.nivel)
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                BadgeOcupacion(nivel = reporte.nivel)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "$minutosRestantes min · ${reporte.confirmacionesSi} conf.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (reporte.incidentes.isNotBlank()) {
+                Icon(
+                    imageVector = Icons.Outlined.Schedule,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(
-                    text = "Incidentes: ${reporte.incidentes}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "$minutosRestantes min · ${reporte.confirmacionesSi} conf.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
 
-            if (fotoModelo != null) {
-                AsyncImage(
-                    model = fotoModelo,
-                    contentDescription = "Foto del reporte en $nombreEstacion",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(172.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
-            }
+        if (reporte.incidentes.isNotBlank()) {
+            Text(
+                text = "Incidentes: ${reporte.incidentes}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        if (fotoModelo != null) {
+            AsyncImage(
+                model = fotoModelo,
+                contentDescription = "Foto del reporte en $nombreEstacion",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(172.dp)
+                    .clip(RoundedCornerShape(10.dp))
+            )
         }
     }
 }

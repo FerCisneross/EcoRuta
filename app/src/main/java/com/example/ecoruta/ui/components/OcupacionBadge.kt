@@ -1,5 +1,6 @@
 package com.example.ecoruta.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,55 +16,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ecoruta.core.model.NivelOcupacion
-
-private data class OcupacionColores(
-    val contenedor: Color,
-    val contenido: Color,
-    val indicador: Color
-)
-
-private fun coloresParaOcupacion(nivel: NivelOcupacion): OcupacionColores = when (nivel) {
-    NivelOcupacion.VACIO -> OcupacionColores(
-        contenedor = Color(0xFFDFF5E3),
-        contenido = Color(0xFF14532D),
-        indicador = Color(0xFF16A34A)
-    )
-    NivelOcupacion.NORMAL -> OcupacionColores(
-        contenedor = Color(0xFFFEF3C7),
-        contenido = Color(0xFF78350F),
-        indicador = Color(0xFFEAB308)
-        indicador = Color(0xFFD97706)
-    )
-    NivelOcupacion.LLENO -> OcupacionColores(
-        contenedor = Color(0xFFFFEDD5),
-        contenido = Color(0xFF9A3412),
-        indicador = Color(0xFFEA580C)
-    )
-    NivelOcupacion.MUY_LLENO -> OcupacionColores(
-        contenedor = Color(0xFFFEE2E2),
-        contenido = Color(0xFF991B1B),
-        indicador = Color(0xFFDC2626)
-    )
-}
+import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
 
 @Composable
 fun BadgeOcupacion(
     nivel: NivelOcupacion,
     modifier: Modifier = Modifier
 ) {
-    val colores = coloresParaOcupacion(nivel)
+    val tokens = EcoRutaThemeTokens.colors
+    val colorNivel = tokens.colorOcupacion(nivel)
+    val fondo = if (tokens.esModoOscuro) {
+        colorNivel.copy(alpha = 0.20f)
+    } else {
+        colorNivel.copy(alpha = 0.14f)
+    }
+    val textoColor = if (tokens.esModoOscuro) {
+        colorNivel
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = colores.contenedor,
-        contentColor = colores.contenido
+        shape = RoundedCornerShape(6.dp),
+        color = fondo,
+        contentColor = textoColor,
+        border = BorderStroke(1.25.dp, colorNivel)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -71,12 +55,12 @@ fun BadgeOcupacion(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(colores.indicador)
+                    .background(colorNivel)
             )
             Text(
-                text = nivel.etiquetaMapa,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
+                text = nivel.etiquetaMapa.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.ExtraBold
             )
         }
     }

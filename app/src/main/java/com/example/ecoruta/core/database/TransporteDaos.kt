@@ -49,7 +49,6 @@ interface EstacionDao {
         """
     )
     suspend fun actualizarOcupacion(
-    suspend fun actualizarEstadoOcupacion(
         id: String,
         nivel: NivelOcupacion,
         confirmaciones: Int,

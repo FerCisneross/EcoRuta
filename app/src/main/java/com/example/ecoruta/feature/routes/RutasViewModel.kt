@@ -7,7 +7,6 @@ import com.example.ecoruta.core.ai.RecomendacionSalidaIa
 import com.example.ecoruta.core.ai.ResumenRutaAiHelper
 import com.example.ecoruta.core.data.EstacionRepository
 import com.example.ecoruta.core.data.ReporteRepository
-import com.example.ecoruta.core.data.EstacionRepository
 import com.example.ecoruta.core.data.RutaRepository
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.core.database.RutaHabitualEntity
@@ -21,10 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import com.example.ecoruta.feature.auth.SessionState
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -40,7 +35,6 @@ class RutasViewModel(
     private val reporteRepo: ReporteRepository,
     private val resumenAiHelper: ResumenRutaAiHelper,
     private val networkMonitor: NetworkMonitor
-    private val estacionRepo: EstacionRepository
 ) : ViewModel() {
 
     val estaciones: StateFlow<List<EstacionEntity>> = estacionRepo.estacionesFlow
@@ -149,7 +143,6 @@ class RutasViewModel(
                         reporteRepo = appContainer.reporteRepository,
                         resumenAiHelper = appContainer.resumenRutaAiHelper,
                         networkMonitor = appContainer.networkMonitor
-                        estacionRepo = appContainer.estacionRepository
                     ) as T
                 }
             }

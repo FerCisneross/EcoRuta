@@ -15,8 +15,6 @@ import com.example.ecoruta.core.notifications.AlertasRutasWorker
 import com.example.ecoruta.core.notifications.EcoRutaNotificationHelper
 import com.example.ecoruta.feature.auth.AuthRepository
 import com.example.ecoruta.feature.offline.SyncReportesWorker
-import com.example.ecoruta.core.datastore.UserPreferencesRepository
-import com.example.ecoruta.feature.auth.AuthRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
@@ -103,8 +101,5 @@ class AppContainer(context: Context) {
 
     fun actualizarProgramacionAlertas(ajustes: AjustesUsuario) {
         AlertasRutasWorker.actualizarProgramacion(appContext, ajustes)
-    }
-            storage = firebaseStorage
-        )
     }
 }

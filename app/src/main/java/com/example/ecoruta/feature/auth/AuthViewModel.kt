@@ -27,7 +27,6 @@ class AuthViewModel(
     private val estacionRepo: EstacionRepository,
     private val reporteRepo: ReporteRepository,
     private val onActualizarProgramacionAlertas: (AjustesUsuario) -> Unit
-    private val prefsRepo: UserPreferencesRepository
 ) : ViewModel() {
 
     val sessionState: StateFlow<SessionState> = authRepo.sessionState
@@ -107,9 +106,6 @@ class AuthViewModel(
             "Permiso de notificaciones denegado. Puedes habilitarlo desde los ajustes del dispositivo."
     }
 
-        }
-    }
-
     fun cerrarSesion() {
         viewModelScope.launch { authRepo.cerrarSesion() }
     }
@@ -131,7 +127,6 @@ class AuthViewModel(
                         estacionRepo = appContainer.estacionRepository,
                         reporteRepo = appContainer.reporteRepository,
                         onActualizarProgramacionAlertas = appContainer::actualizarProgramacionAlertas
-                        prefsRepo = appContainer.userPreferencesRepository
                     ) as T
                 }
             }

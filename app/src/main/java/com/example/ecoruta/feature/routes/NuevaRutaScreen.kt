@@ -2,8 +2,8 @@ package com.example.ecoruta.feature.routes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,12 +51,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.feature.auth.SessionState
+import com.example.ecoruta.ui.components.BadgeLineaCdmx
+import com.example.ecoruta.ui.components.TarjetaSenaletica
 import java.util.Locale
 
 private val MEDIOS_DISPONIBLES = listOf("Metro", "Metrobús", "Trolebús", "Camión")
 private val DIAS_DISPONIBLES = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NuevaRutaScreen(
     estaciones: List<EstacionEntity>,
@@ -97,9 +100,15 @@ fun NuevaRutaScreen(
     val horaFormateada = String.format(Locale.getDefault(), "%02d:%02d", hora, minuto)
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Nueva ruta habitual") },
+                title = {
+                    Text(
+                        text = "Nueva ruta habitual",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onRegresar) {
                         Icon(
@@ -107,7 +116,10 @@ fun NuevaRutaScreen(
                             contentDescription = "Regresar"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { padding ->
@@ -128,6 +140,7 @@ fun NuevaRutaScreen(
                 label = { Text("Nombre de la ruta") },
                 placeholder = { Text("Ej. Casa a UPIICSA") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -154,8 +167,7 @@ fun NuevaRutaScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Medios de transporte",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -173,7 +185,8 @@ fun NuevaRutaScreen(
                                 }
                                 mensajeError = null
                             },
-                            label = { Text(medio) }
+                            label = { Text(medio, fontWeight = FontWeight.Bold) },
+                            shape = RoundedCornerShape(8.dp)
                         )
                     }
                 }
@@ -182,8 +195,7 @@ fun NuevaRutaScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Días de la semana",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -201,7 +213,8 @@ fun NuevaRutaScreen(
                                 }
                                 mensajeError = null
                             },
-                            label = { Text(dia) }
+                            label = { Text(dia, fontWeight = FontWeight.Bold) },
+                            shape = RoundedCornerShape(8.dp)
                         )
                     }
                 }
@@ -210,17 +223,15 @@ fun NuevaRutaScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Hora habitual de salida",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall
                 )
-                OutlinedCard(
-                    onClick = { mostrarSelectorHora = true },
-                    modifier = Modifier.fillMaxWidth()
+                TarjetaSenaletica(
+                    colorBarraLateral = MaterialTheme.colorScheme.primary,
+                    contentPadding = PaddingValues(14.dp),
+                    onClick = { mostrarSelectorHora = true }
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -235,20 +246,19 @@ fun NuevaRutaScreen(
                             )
                             Text(
                                 text = horaFormateada,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleMedium
                             )
                         }
                         Text(
-                            text = "Cambiar",
-                            style = MaterialTheme.typography.labelLarge,
+                            text = "CAMBIAR",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
             }
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -263,7 +273,7 @@ fun NuevaRutaScreen(
                     Text(
                         text = "Alertas activas",
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Recibe avisos de saturación antes de tu horario de salida.",
@@ -291,6 +301,7 @@ fun NuevaRutaScreen(
                 Text(
                     text = mensajeError!!,
                     style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -329,9 +340,10 @@ fun NuevaRutaScreen(
                         }
                     }
                 },
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Guardar ruta")
+                Text("GUARDAR RUTA", fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -352,7 +364,8 @@ fun NuevaRutaScreen(
                         hora = timePickerState.hour
                         minuto = timePickerState.minute
                         mostrarSelectorHora = false
-                    }
+                    },
+                    shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Aceptar")
                 }
@@ -387,6 +400,7 @@ private fun SelectorEstacionDropdown(
             label = { Text(etiqueta) },
             placeholder = { Text("Selecciona una estación") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido) },
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
@@ -399,16 +413,12 @@ private fun SelectorEstacionDropdown(
             estaciones.forEach { estacion ->
                 DropdownMenuItem(
                     text = {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = estacion.nombre,
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.titleSmall
                             )
-                            Text(
-                                text = estacion.linea,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            BadgeLineaCdmx(lineaTexto = estacion.linea)
                         }
                     },
                     onClick = {
