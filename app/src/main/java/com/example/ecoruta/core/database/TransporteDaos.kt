@@ -33,12 +33,22 @@ interface EstacionDao {
     @Query(
         """
         UPDATE estaciones
+        SET promedioHistoricoJson = :promedioHistoricoJson
+        WHERE id = :id AND (promedioHistoricoJson = '' OR promedioHistoricoJson = '{}')
+        """
+    )
+    suspend fun actualizarPromedioHistoricoSiVacio(id: String, promedioHistoricoJson: String)
+
+    @Query(
+        """
+        UPDATE estaciones
         SET ocupacionActual = :nivel,
             confirmacionesActuales = :confirmaciones,
             ultimaSincronizacion = :timestamp
         WHERE id = :id
         """
     )
+    suspend fun actualizarOcupacion(
     suspend fun actualizarEstadoOcupacion(
         id: String,
         nivel: NivelOcupacion,
@@ -81,6 +91,9 @@ interface ReporteDao {
     @Query("SELECT * FROM reportes WHERE estadoSync = :estado")
     suspend fun obtenerReportesPendientes(estado: EstadoSync = EstadoSync.PENDIENTE): List<ReporteEntity>
 
+    @Query("SELECT COUNT(*) FROM reportes WHERE estadoSync = :estado")
+    fun observarConteoPendientes(estado: EstadoSync = EstadoSync.PENDIENTE): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarReporte(reporte: ReporteEntity)
 
@@ -89,6 +102,22 @@ interface ReporteDao {
 
     @Query("UPDATE reportes SET incidentes = :incidentes WHERE id = :id")
     suspend fun actualizarIncidentes(id: String, incidentes: String)
+
+    @Query(
+        """
+        UPDATE reportes
+        SET incidentes = :incidentes,
+            fotoLocalUri = COALESCE(:fotoLocalUri, fotoLocalUri),
+            fotoRemotaUrl = COALESCE(:fotoRemotaUrl, fotoRemotaUrl)
+        WHERE id = :id
+        """
+    )
+    suspend fun actualizarEnriquecimiento(
+        id: String,
+        incidentes: String,
+        fotoLocalUri: String?,
+        fotoRemotaUrl: String?
+    )
 
     @Query(
         """

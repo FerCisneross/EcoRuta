@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +29,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,6 +43,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ecoruta.core.model.FuenteReporte
@@ -52,6 +65,17 @@ fun AlertasScreen(
     filtroActual: FiltroAlertas,
     tieneRutasGuardadas: Boolean,
     onCambiarFiltro: (FiltroAlertas) -> Unit,
+    onVotar: (reporteId: String, esConfirmacionSi: Boolean) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("Alertas vigentes") }
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
     onVotar: (reporteId: String, esConfirmacionSi: Boolean) -> Unit,
     onSolicitarReportar: () -> Unit,
     onRegresar: () -> Unit
@@ -86,6 +110,7 @@ fun AlertasScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 16.dp,
+                bottom = 96.dp
                 bottom = 88.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -97,12 +122,20 @@ fun AlertasScreen(
                 ) {
                     FilterChip(
                         selected = filtroActual == FiltroAlertas.EN_MI_RUTA,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCambiarFiltro(FiltroAlertas.EN_MI_RUTA)
+                        },
                         onClick = { onCambiarFiltro(FiltroAlertas.EN_MI_RUTA) },
                         label = { Text("En mi ruta") },
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
                         selected = filtroActual == FiltroAlertas.TODO_EL_SISTEMA,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCambiarFiltro(FiltroAlertas.TODO_EL_SISTEMA)
+                        },
                         onClick = { onCambiarFiltro(FiltroAlertas.TODO_EL_SISTEMA) },
                         label = { Text("Todo el sistema") },
                         modifier = Modifier.weight(1f)
@@ -125,6 +158,7 @@ fun AlertasScreen(
                             Text(
                                 text = when {
                                     filtroActual == FiltroAlertas.EN_MI_RUTA && !tieneRutasGuardadas ->
+                                        "Aún no tienes rutas habituales guardadas. Registra una ruta en Rutas o cambia el filtro a Todo el sistema."
                                         "Aún no tienes rutas habituales guardadas. Registra una ruta en Mis rutas o cambia el filtro a Todo el sistema."
                                     filtroActual == FiltroAlertas.EN_MI_RUTA ->
                                         "No hay reportes vigentes en las estaciones de tus rutas habituales."
@@ -141,6 +175,14 @@ fun AlertasScreen(
                 items(alertas, key = { it.reporte.id }) { item ->
                     TarjetaAlerta(
                         item = item,
+                        onVotarSi = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onVotar(item.reporte.id, true)
+                        },
+                        onVotarYaCambio = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onVotar(item.reporte.id, false)
+                        }
                         onVotarSi = { onVotar(item.reporte.id, true) },
                         onVotarYaCambio = { onVotar(item.reporte.id, false) }
                     )
@@ -157,6 +199,8 @@ private fun TarjetaAlerta(
     onVotarYaCambio: () -> Unit
 ) {
     val reporte = item.reporte
+    val fotoModelo = reporte.fotoRemotaUrl?.takeIf { it.isNotBlank() }
+        ?: reporte.fotoLocalUri?.takeIf { it.isNotBlank() }
     val minutosRestantes = max(
         1L,
         (reporte.expiraEn - System.currentTimeMillis() + 59_999L) / 60_000L
@@ -221,6 +265,18 @@ private fun TarjetaAlerta(
                 )
             }
 
+            if (fotoModelo != null) {
+                AsyncImage(
+                    model = fotoModelo,
+                    contentDescription = "Foto del reporte en ${item.estacionNombre}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(172.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+            }
+
             HorizontalDivider()
 
             Row(
@@ -272,6 +328,7 @@ private fun TarjetaAlerta(
 
 @Composable
 private fun BadgeFuenteReporte(fuente: FuenteReporte) {
+    val estilo = when (fuente) {
     val (etiqueta, icono, containerColor, contentColor) = when (fuente) {
         FuenteReporte.OFICIAL -> FuenteEstilo(
             etiqueta = "Oficial",
@@ -295,6 +352,8 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
 
     Surface(
         shape = RoundedCornerShape(50),
+        color = estilo.containerColor,
+        contentColor = estilo.contentColor
         color = containerColor,
         contentColor = contentColor
     ) {
@@ -304,11 +363,13 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
+                imageVector = estilo.icono,
                 imageVector = icono,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp)
             )
             Text(
+                text = estilo.etiqueta,
                 text = etiqueta,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold
@@ -319,6 +380,9 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
 
 private data class FuenteEstilo(
     val etiqueta: String,
+    val icono: ImageVector,
+    val containerColor: Color,
+    val contentColor: Color
     val icono: androidx.compose.ui.graphics.vector.ImageVector,
     val containerColor: androidx.compose.ui.graphics.Color,
     val contentColor: androidx.compose.ui.graphics.Color

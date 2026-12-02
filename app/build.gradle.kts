@@ -69,6 +69,12 @@ dependencies {
     // Ubicación GPS (Validación física en estación - HU-08)
     implementation(libs.play.services.location)
 
+    // Mapas OpenStreetMap (osmdroid, sin API Key)
+    implementation(libs.osmdroid.android)
+
+    // Carga de imágenes en Compose (Coil)
+    implementation(libs.coil.compose)
+
     // Firebase Plan Spark Gratis (Auth + Firestore + Storage)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

@@ -1,6 +1,15 @@
 package com.example.ecoruta.core.navigation
 
 object RutasApp {
+    // Pestañas principales de la barra inferior
+    const val EXPLORAR = "explorar"
+    const val MIS_RUTAS = "mis_rutas"
+    const val ALERTAS = "alertas"
+    const val AJUSTES = "ajustes"
+
+    val PESTANAS_PRINCIPALES = setOf(EXPLORAR, MIS_RUTAS, ALERTAS, AJUSTES)
+
+    // Subpantallas de Exploración
     // Módulo 1: Acceso y configuración
     const val INICIO = "inicio"
     const val AJUSTES = "ajustes"
@@ -13,6 +22,12 @@ object RutasApp {
 
     fun detalleEstacion(estacionId: String): String = "detalle_estacion/$estacionId"
 
+    // Subpantalla de Rutas
+    const val NUEVA_RUTA = "nueva_ruta"
+
+    // Subpantalla de Reporte
+    const val REPORTAR = "reportar"
+    const val REPORTAR_ROUTE = "$REPORTAR?$ARG_ESTACION_ID={$ARG_ESTACION_ID}"
     // Módulo 3: Mis rutas habituales
     const val MIS_RUTAS = "mis_rutas"
     const val NUEVA_RUTA = "nueva_ruta"

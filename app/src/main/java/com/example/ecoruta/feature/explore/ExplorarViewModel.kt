@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.ecoruta.core.data.EstacionRepository
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.core.di.AppContainer
+import com.example.ecoruta.core.location.LocationHelper
+import com.example.ecoruta.core.location.UbicacionUsuario
 import com.example.ecoruta.core.model.NivelOcupacion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,11 +33,19 @@ data class AlternativaSalida(
 )
 
 class ExplorarViewModel(
+    private val estacionRepo: EstacionRepository,
+    private val locationHelper: LocationHelper
     private val estacionRepo: EstacionRepository
 ) : ViewModel() {
 
     private val _busqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
+
+    private val _ubicacionUsuario = MutableStateFlow<UbicacionUsuario?>(null)
+    val ubicacionUsuario: StateFlow<UbicacionUsuario?> = _ubicacionUsuario.asStateFlow()
+
+    private val _cargandoUbicacion = MutableStateFlow(false)
+    val cargandoUbicacion: StateFlow<Boolean> = _cargandoUbicacion.asStateFlow()
 
     val estaciones: StateFlow<List<EstacionEntity>> = estacionRepo.estacionesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -66,6 +76,20 @@ class ExplorarViewModel(
             SharingStarted.WhileSubscribed(5000),
             construirAlternativasHaciaUpiicsa(emptyList())
         )
+
+    fun tienePermisoUbicacion(): Boolean = locationHelper.tienePermisoUbicacion()
+
+    fun actualizarUbicacionUsuario() {
+        if (!locationHelper.tienePermisoUbicacion()) return
+        viewModelScope.launch {
+            _cargandoUbicacion.value = true
+            val ubicacion = locationHelper.obtenerUbicacionActual()
+            if (ubicacion != null) {
+                _ubicacionUsuario.value = ubicacion
+            }
+            _cargandoUbicacion.value = false
+        }
+    }
 
     fun actualizarBusqueda(texto: String) {
         _busqueda.value = texto
@@ -145,6 +169,10 @@ class ExplorarViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return ExplorarViewModel(
+                        estacionRepo = appContainer.estacionRepository,
+                        locationHelper = appContainer.locationHelper
+                    ) as T
                     return ExplorarViewModel(appContainer.estacionRepository) as T
                 }
             }

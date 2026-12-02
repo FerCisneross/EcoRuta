@@ -35,6 +35,7 @@ private fun coloresParaOcupacion(nivel: NivelOcupacion): OcupacionColores = when
     NivelOcupacion.NORMAL -> OcupacionColores(
         contenedor = Color(0xFFFEF3C7),
         contenido = Color(0xFF78350F),
+        indicador = Color(0xFFEAB308)
         indicador = Color(0xFFD97706)
     )
     NivelOcupacion.LLENO -> OcupacionColores(
