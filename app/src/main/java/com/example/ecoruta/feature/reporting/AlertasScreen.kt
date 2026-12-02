@@ -1,5 +1,7 @@
 package com.example.ecoruta.feature.reporting
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,10 +30,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.ecoruta.core.model.FuenteReporte
+import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.components.TarjetaSenaletica
+import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
 import kotlin.math.max
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,9 +64,21 @@ fun AlertasScreen(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         TopAppBar(
-            title = { Text("Alertas vigentes") }
+            title = {
+                Text(
+                    text = "Alertas vigentes",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background
+            )
         )
 
         LazyColumn(
@@ -69,7 +86,7 @@ fun AlertasScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 16.dp,
+                top = 12.dp,
                 bottom = 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -85,7 +102,8 @@ fun AlertasScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCambiarFiltro(FiltroAlertas.EN_MI_RUTA)
                         },
-                        label = { Text("En mi ruta") },
+                        label = { Text("En mi ruta", fontWeight = FontWeight.Bold) },
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
@@ -94,7 +112,8 @@ fun AlertasScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCambiarFiltro(FiltroAlertas.TODO_EL_SISTEMA)
                         },
-                        label = { Text("Todo el sistema") },
+                        label = { Text("Todo el sistema", fontWeight = FontWeight.Bold) },
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -102,29 +121,26 @@ fun AlertasScreen(
 
             if (alertas.isEmpty()) {
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "Sin alertas vigentes",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = when {
-                                    filtroActual == FiltroAlertas.EN_MI_RUTA && !tieneRutasGuardadas ->
-                                        "Aún no tienes rutas habituales guardadas. Registra una ruta en Rutas o cambia el filtro a Todo el sistema."
-                                    filtroActual == FiltroAlertas.EN_MI_RUTA ->
-                                        "No hay reportes vigentes en las estaciones de tus rutas habituales."
-                                    else ->
-                                        "No hay reportes activos en este momento. Toca Reportar para informar el estado de una estación."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    TarjetaSenaletica(
+                        colorBarraLateral = MaterialTheme.colorScheme.outline,
+                        contentPadding = PaddingValues(20.dp)
+                    ) {
+                        Text(
+                            text = "Sin alertas vigentes",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = when {
+                                filtroActual == FiltroAlertas.EN_MI_RUTA && !tieneRutasGuardadas ->
+                                    "Aún no tienes rutas habituales guardadas. Registra una ruta en Rutas o cambia el filtro a Todo el sistema."
+                                filtroActual == FiltroAlertas.EN_MI_RUTA ->
+                                    "No hay reportes vigentes en las estaciones de tus rutas habituales."
+                                else ->
+                                    "No hay reportes activos en este momento. Toca Reportar para informar el estado de una estación."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             } else {
@@ -153,6 +169,8 @@ private fun TarjetaAlerta(
     onVotarYaCambio: () -> Unit
 ) {
     val reporte = item.reporte
+    val tokens = EcoRutaThemeTokens.colors
+    val colorBarra = tokens.colorOcupacion(reporte.nivel)
     val fotoModelo = reporte.fotoRemotaUrl?.takeIf { it.isNotBlank() }
         ?: reporte.fotoLocalUri?.takeIf { it.isNotBlank() }
     val minutosRestantes = max(
@@ -160,120 +178,119 @@ private fun TarjetaAlerta(
         (reporte.expiraEn - System.currentTimeMillis() + 59_999L) / 60_000L
     )
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+    TarjetaSenaletica(colorBarraLateral = colorBarra) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                BadgeFuenteReporte(fuente = reporte.fuente)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "$minutosRestantes min",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            BadgeFuenteReporte(fuente = reporte.fuente)
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.estacionNombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = item.estacionLinea,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                BadgeOcupacion(nivel = reporte.nivel)
-            }
-
-            if (reporte.incidentes.isNotBlank()) {
-                Text(
-                    text = "Incidentes: ${reporte.incidentes}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                Icon(
+                    imageVector = Icons.Outlined.Schedule,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-
-            if (fotoModelo != null) {
-                AsyncImage(
-                    model = fotoModelo,
-                    contentDescription = "Foto del reporte en ${item.estacionNombre}",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(172.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                )
-            }
-
-            HorizontalDivider()
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
                 Text(
-                    text = if (item.votoUsuarioSi == null) {
-                        "¿Sigue igual?"
-                    } else {
-                        "Validación registrada"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "$minutosRestantes min",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
-                        onClick = onVotarSi,
-                        enabled = item.votoUsuarioSi == null
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ThumbUp,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Sí (${reporte.confirmacionesSi})")
-                    }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = item.estacionNombre,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                BadgeLineaCdmx(lineaTexto = item.estacionLinea)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            BadgeOcupacion(nivel = reporte.nivel)
+        }
 
-                    OutlinedButton(
-                        onClick = onVotarYaCambio,
-                        enabled = item.votoUsuarioSi == null
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ThumbDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ya cambió (${reporte.votosYaCambio})")
-                    }
+        if (reporte.incidentes.isNotBlank()) {
+            Text(
+                text = "Incidentes: ${reporte.incidentes}",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        if (fotoModelo != null) {
+            AsyncImage(
+                model = fotoModelo,
+                contentDescription = "Foto del reporte en ${item.estacionNombre}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(172.dp)
+                    .clip(RoundedCornerShape(10.dp))
+            )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = if (item.votoUsuarioSi == null) {
+                    "¿Sigue igual?"
+                } else {
+                    "Validación registrada"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = onVotarSi,
+                    enabled = item.votoUsuarioSi == null,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ThumbUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Sí (${reporte.confirmacionesSi})", fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onVotarYaCambio,
+                    enabled = item.votoUsuarioSi == null,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.outline),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ThumbDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Ya cambió (${reporte.votosYaCambio})", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -284,19 +301,19 @@ private fun TarjetaAlerta(
 private fun BadgeFuenteReporte(fuente: FuenteReporte) {
     val estilo = when (fuente) {
         FuenteReporte.OFICIAL -> FuenteEstilo(
-            etiqueta = "Oficial",
+            etiqueta = "OFICIAL",
             icono = Icons.Outlined.Verified,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
         FuenteReporte.COMUNIDAD_VERIFICADA -> FuenteEstilo(
-            etiqueta = "Comunidad verificada",
+            etiqueta = "COMUNIDAD VERIFICADA",
             icono = Icons.Outlined.Groups,
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
         )
         FuenteReporte.SIN_VERIFICAR -> FuenteEstilo(
-            etiqueta = "Sin verificar",
+            etiqueta = "SIN VERIFICAR",
             icono = Icons.Outlined.Info,
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -304,14 +321,14 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
     }
 
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(6.dp),
         color = estilo.containerColor,
         contentColor = estilo.contentColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = estilo.icono,
@@ -321,7 +338,7 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
             Text(
                 text = estilo.etiqueta,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.ExtraBold
             )
         }
     }

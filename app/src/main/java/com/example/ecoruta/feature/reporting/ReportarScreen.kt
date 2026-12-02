@@ -5,37 +5,37 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EventSeat
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.GpsOff
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,12 +50,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -77,11 +77,14 @@ import com.example.ecoruta.core.database.ReporteEntity
 import com.example.ecoruta.core.location.LocationHelper
 import com.example.ecoruta.core.model.NivelOcupacion
 import com.example.ecoruta.core.model.TipoIncidente
+import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.components.TarjetaSenaletica
+import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
 import java.util.Locale
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportarScreen(
     estaciones: List<EstacionEntity>,
@@ -146,9 +149,15 @@ fun ReportarScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Reportar ocupación") },
+                title = {
+                    Text(
+                        text = "Reportar ocupación",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onRegresar) {
                         Icon(
@@ -164,7 +173,10 @@ fun ReportarScreen(
                             contentDescription = "Ver alertas vigentes"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { padding ->
@@ -177,12 +189,12 @@ fun ReportarScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (reporteRecienEnviado != null) {
-                val nombreEstacion = estaciones
-                    .find { it.id == reporteRecienEnviado.estacionId }
-                    ?.nombre ?: reporteRecienEnviado.estacionId
+                val estacionReporte = estaciones.find { it.id == reporteRecienEnviado.estacionId }
+                val nombreEstacion = estacionReporte?.nombre ?: reporteRecienEnviado.estacionId
 
                 TarjetaConfirmacionReporte(
                     nombreEstacion = nombreEstacion,
+                    lineaEstacion = estacionReporte?.linea,
                     reporte = reporteRecienEnviado,
                     incidentesSeleccionados = incidentesSeleccionados,
                     detallesGuardados = detallesGuardados,
@@ -221,8 +233,7 @@ fun ReportarScreen(
             } else {
                 Text(
                     text = "1. Selecciona la estación",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium
                 )
 
                 SelectorEstacionReporte(
@@ -233,6 +244,10 @@ fun ReportarScreen(
                         onSeleccionarEstacion(it.id)
                     }
                 )
+
+                if (estacionActual != null) {
+                    BadgeLineaCdmx(lineaTexto = estacionActual.linea)
+                }
 
                 if (favoritas.isNotEmpty()) {
                     FlowRow(
@@ -246,7 +261,8 @@ fun ReportarScreen(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSeleccionarEstacion(fav.id)
                                 },
-                                label = { Text(fav.nombre) }
+                                label = { Text(fav.nombre, fontWeight = FontWeight.Bold) },
+                                shape = RoundedCornerShape(8.dp)
                             )
                         }
                     }
@@ -260,13 +276,12 @@ fun ReportarScreen(
                     onReintentar = onActualizarUbicacion
                 )
 
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "2. Toca el nivel de ocupación actual",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = "Tu reporte se publica al instante con vigencia de 20 minutos.",
@@ -335,13 +350,15 @@ private fun TarjetaEstadoGps(
     onSolicitarPermiso: () -> Unit,
     onReintentar: () -> Unit
 ) {
+    val tokens = EcoRutaThemeTokens.colors
     when (estadoGps) {
         EstadoVerificacionGps.Cargando -> {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            TarjetaSenaletica(
+                colorBarraLateral = MaterialTheme.colorScheme.outline,
+                contentPadding = PaddingValues(14.dp)
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -352,8 +369,7 @@ private fun TarjetaEstadoGps(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Verificando ubicación GPS...",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelLarge
                         )
                         Text(
                             text = "Puedes enviar tu reporte sin esperar.",
@@ -366,11 +382,12 @@ private fun TarjetaEstadoGps(
         }
 
         EstadoVerificacionGps.SinPermiso -> {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            TarjetaSenaletica(
+                colorBarraLateral = tokens.ocupacionNormal,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -382,8 +399,7 @@ private fun TarjetaEstadoGps(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Reporte remoto (sin verificar)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelLarge
                         )
                         Text(
                             text = "Activa el permiso de ubicación solo al usar la app para verificar presencia en la estación.",
@@ -392,18 +408,19 @@ private fun TarjetaEstadoGps(
                         )
                     }
                     TextButton(onClick = onSolicitarPermiso) {
-                        Text("Activar")
+                        Text("ACTIVAR", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
         }
 
         EstadoVerificacionGps.UbicacionNoDisponible -> {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            TarjetaSenaletica(
+                colorBarraLateral = tokens.ocupacionNormal,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -415,8 +432,7 @@ private fun TarjetaEstadoGps(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Reporte remoto (sin verificar)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelLarge
                         )
                         Text(
                             text = "No se pudo obtener señal GPS en este momento. Puedes reportar igualmente.",
@@ -437,34 +453,30 @@ private fun TarjetaEstadoGps(
         is EstadoVerificacionGps.Calculado -> {
             val textoDistancia = formatearDistancia(estadoGps.distanciaMetros)
             if (estadoGps.verificadoEnEstacion) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFDFF5E3),
-                        contentColor = Color(0xFF14532D)
-                    )
+                TarjetaSenaletica(
+                    colorBarraLateral = tokens.ocupacionVacio,
+                    borderColor = tokens.ocupacionVacio,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.GpsFixed,
                             contentDescription = null,
-                            tint = Color(0xFF16A34A)
+                            tint = tokens.ocupacionVacio
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "En estación (verificado por GPS)",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.labelLarge
                             )
                             Text(
                                 text = "A $textoDistancia de la estación seleccionada.",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         IconButton(onClick = onReintentar) {
@@ -476,24 +488,24 @@ private fun TarjetaEstadoGps(
                     }
                 }
             } else {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                TarjetaSenaletica(
+                    colorBarraLateral = tokens.ocupacionLleno,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = Color(0xFFD97706)
+                            tint = tokens.ocupacionLleno
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Reporte remoto (sin verificar)",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.labelLarge
                             )
                             Text(
                                 text = "A $textoDistancia de la estación (se verifica a <= 150 m). Puedes enviar el reporte igualmente.",
@@ -522,10 +534,10 @@ private fun formatearDistancia(metros: Float): String {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TarjetaConfirmacionReporte(
     nombreEstacion: String,
+    lineaEstacion: String?,
     reporte: ReporteEntity,
     incidentesSeleccionados: Set<TipoIncidente>,
     detallesGuardados: Boolean,
@@ -540,193 +552,190 @@ private fun TarjetaConfirmacionReporte(
     onOmitirYVerAlertas: () -> Unit,
     onNuevoReporte: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-        )
+    val tokens = EcoRutaThemeTokens.colors
+
+    TarjetaSenaletica(
+        colorBarraLateral = tokens.colorOcupacion(reporte.nivel),
+        borderColor = MaterialTheme.colorScheme.primary
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Reporte enviado",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Text(
-                text = "Tu reporte en $nombreEstacion ya está activo para la comunidad durante los próximos 20 minutos.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(
+                imageVector = Icons.Outlined.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
             )
-            BadgeOcupacion(nivel = reporte.nivel)
+            Text(
+                text = "Reporte enviado",
+                style = MaterialTheme.typography.titleMedium
+            )
         }
+        Text(
+            text = "Tu reporte en $nombreEstacion ya está activo para la comunidad durante los próximos 20 minutos.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (!lineaEstacion.isNullOrBlank()) {
+            BadgeLineaCdmx(lineaTexto = lineaEstacion)
+        }
+        BadgeOcupacion(nivel = reporte.nivel)
     }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    TarjetaSenaletica(colorBarraLateral = MaterialTheme.colorScheme.secondary) {
+        Text(
+            text = "Agregar detalles opcionales",
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            text = "Puedes seleccionar incidentes o adjuntar una foto del andén para enriquecer tu reporte, u omitir este paso.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "Agregar detalles opcionales",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "Puedes seleccionar incidentes o adjuntar una foto del andén para enriquecer tu reporte, u omitir este paso.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TipoIncidente.entries.forEach { incidente ->
-                    FilterChip(
-                        selected = incidente in incidentesSeleccionados,
-                        onClick = { onAlternarIncidente(incidente) },
-                        label = { Text(incidente.etiqueta) }
-                    )
-                }
-            }
-
-            HorizontalDivider()
-
-            Text(
-                text = "Evidencia fotográfica (opcional)",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilledTonalButton(
-                    onClick = onTomarFoto,
-                    enabled = !subiendoFoto,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PhotoCamera,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Tomar foto")
-                }
-
-                OutlinedButton(
-                    onClick = onElegirGaleria,
-                    enabled = !subiendoFoto,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PhotoLibrary,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Elegir de galería")
-                }
-            }
-
-            if (fotoPreviewUri != null || subiendoFoto || mensajeFoto != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (fotoPreviewUri != null) {
-                        AsyncImage(
-                            model = fotoPreviewUri,
-                            contentDescription = "Vista previa de la foto del reporte",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(84.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (subiendoFoto) {
-                            Text(
-                                text = mensajeFoto ?: "Subiendo foto...",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            if (progresoSubidaFoto > 0f) {
-                                LinearProgressIndicator(
-                                    progress = { progresoSubidaFoto },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Text(
-                                    text = "${(progresoSubidaFoto * 100).roundToInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            } else {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            }
-                        } else if (mensajeFoto != null) {
-                            Text(
-                                text = mensajeFoto,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (detallesGuardados) {
-                Text(
-                    text = "Detalles guardados en tu reporte activo.",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+            TipoIncidente.entries.forEach { incidente ->
+                FilterChip(
+                    selected = incidente in incidentesSeleccionados,
+                    onClick = { onAlternarIncidente(incidente) },
+                    label = { Text(incidente.etiqueta, fontWeight = FontWeight.Bold) },
+                    shape = RoundedCornerShape(8.dp)
                 )
             }
+        }
 
-            Button(
-                onClick = onGuardarDetalles,
-                enabled = incidentesSeleccionados.isNotEmpty() && !detallesGuardados && !subiendoFoto,
-                modifier = Modifier.fillMaxWidth()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        Text(
+            text = "Evidencia fotográfica (opcional)",
+            style = MaterialTheme.typography.labelLarge
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onTomarFoto,
+                enabled = !subiendoFoto,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Text("Guardar detalles")
+                Icon(
+                    imageVector = Icons.Outlined.PhotoCamera,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Tomar foto", fontWeight = FontWeight.Bold)
             }
 
+            OutlinedButton(
+                onClick = onElegirGaleria,
+                enabled = !subiendoFoto,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PhotoLibrary,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Galería", fontWeight = FontWeight.Bold)
+            }
+        }
+
+        if (fotoPreviewUri != null || subiendoFoto || mensajeFoto != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedButton(
-                    onClick = onOmitirYVerAlertas,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Ver alertas")
+                if (fotoPreviewUri != null) {
+                    AsyncImage(
+                        model = fotoPreviewUri,
+                        contentDescription = "Vista previa de la foto del reporte",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(84.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
                 }
-                TextButton(
-                    onClick = onNuevoReporte,
-                    modifier = Modifier.weight(1f)
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Nuevo reporte")
+                    if (subiendoFoto) {
+                        Text(
+                            text = mensajeFoto ?: "Subiendo foto...",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (progresoSubidaFoto > 0f) {
+                            LinearProgressIndicator(
+                                progress = { progresoSubidaFoto },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                text = "${(progresoSubidaFoto * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    } else if (mensajeFoto != null) {
+                        Text(
+                            text = mensajeFoto,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
+            }
+        }
+
+        if (detallesGuardados) {
+            Text(
+                text = "Detalles guardados en tu reporte activo.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Button(
+            onClick = onGuardarDetalles,
+            enabled = incidentesSeleccionados.isNotEmpty() && !detallesGuardados && !subiendoFoto,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("GUARDAR DETALLES", fontWeight = FontWeight.ExtraBold)
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = onOmitirYVerAlertas,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Ver alertas", fontWeight = FontWeight.Bold)
+            }
+            TextButton(
+                onClick = onNuevoReporte,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Nuevo reporte", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -739,41 +748,52 @@ private fun TarjetaNivelOcupacion(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colorIndicador = when (nivel) {
-        NivelOcupacion.VACIO -> Color(0xFF16A34A)
-        NivelOcupacion.NORMAL -> Color(0xFFEAB308)
-        NivelOcupacion.LLENO -> Color(0xFFEA580C)
-        NivelOcupacion.MUY_LLENO -> Color(0xFFDC2626)
+    val tokens = EcoRutaThemeTokens.colors
+    val colorFondo = tokens.colorOcupacion(nivel)
+    val colorTexto = tokens.textoSobreOcupacion(nivel)
+    val icono = when (nivel) {
+        NivelOcupacion.VACIO -> Icons.Outlined.EventSeat
+        NivelOcupacion.NORMAL -> Icons.AutoMirrored.Outlined.DirectionsWalk
+        NivelOcupacion.LLENO -> Icons.Outlined.Groups
+        NivelOcupacion.MUY_LLENO -> Icons.Outlined.WarningAmber
     }
 
-    OutlinedCard(
+    Surface(
         onClick = onClick,
-        modifier = modifier,
-        border = BorderStroke(1.dp, colorIndicador.copy(alpha = 0.5f))
+        modifier = modifier.heightIn(min = 126.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = colorFondo,
+        contentColor = colorTexto,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(colorIndicador)
+            Icon(
+                imageVector = icono,
+                contentDescription = null,
+                tint = colorTexto,
+                modifier = Modifier.size(26.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = nivel.etiquetaReporte,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = descripcion,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = nivel.etiquetaReporte.uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colorTexto
+                )
+                Text(
+                    text = descripcion,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorTexto.copy(alpha = 0.88f)
+                )
+            }
         }
     }
 }
@@ -798,6 +818,7 @@ private fun SelectorEstacionReporte(
             label = { Text("Estación") },
             placeholder = { Text("Elige una estación") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido) },
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
@@ -810,16 +831,12 @@ private fun SelectorEstacionReporte(
             estaciones.forEach { estacion ->
                 DropdownMenuItem(
                     text = {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = estacion.nombre,
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.titleSmall
                             )
-                            Text(
-                                text = estacion.linea,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            BadgeLineaCdmx(lineaTexto = estacion.linea)
                         }
                     },
                     onClick = {

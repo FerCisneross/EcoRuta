@@ -9,6 +9,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +37,11 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Train
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,7 +76,11 @@ import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.core.location.LocationHelper
 import com.example.ecoruta.core.location.UbicacionUsuario
 import com.example.ecoruta.core.model.NivelOcupacion
+import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.theme.CdmxClaroSecondary
+import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
+import com.example.ecoruta.ui.theme.TintaOscuraCdmx
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
@@ -262,28 +267,36 @@ fun ExplorarScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Barra superior flotante: búsqueda + accesos rápidos
+        // Barra superior flotante: buscador estilo letrero + accesos rápidos
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(14.dp),
                 shadowElevation = 4.dp,
-                color = MaterialTheme.colorScheme.surface
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
             ) {
                 OutlinedTextField(
                     value = busqueda,
                     onValueChange = onBusquedaChange,
-                    placeholder = { Text("¿A dónde vas?") },
+                    placeholder = {
+                        Text(
+                            text = "Buscar estación o línea...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Search,
-                            contentDescription = "Buscar estación"
+                            contentDescription = "Buscar estación",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     },
                     trailingIcon = {
@@ -297,10 +310,12 @@ fun ExplorarScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -310,22 +325,40 @@ fun ExplorarScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                AssistChip(
+                // Pastilla de alto contraste para "Comparar salidas"
+                val fondoComparar = if (esModoOscuro) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    TintaOscuraCdmx
+                }
+                Surface(
                     onClick = onIrACompararSalidas,
-                    label = { Text("Comparar salidas") },
-                    leadingIcon = {
+                    shape = RoundedCornerShape(10.dp),
+                    color = fondoComparar,
+                    contentColor = Color.White,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 3.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.CompareArrows,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                    },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
+                        Text(
+                            text = "COMPARAR SALIDAS",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
 
                 val chipsEstaciones = if (busqueda.isNotBlank()) {
                     estaciones.take(5)
@@ -334,67 +367,90 @@ fun ExplorarScreen(
                 }
 
                 chipsEstaciones.forEach { estacion ->
-                    AssistChip(
+                    Surface(
                         onClick = {
                             estacionSeleccionadaId = estacion.id
                             puntoDestinoMapa = GeoPoint(estacion.latitud, estacion.longitud)
                         },
-                        label = { Text(estacion.nombre) },
-                        leadingIcon = if (estacion.esFavorita) {
-                            {
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (estacion.esFavorita) {
                                 Icon(
                                     imageVector = Icons.Filled.Star,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
-                        } else {
-                            null
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
-                    )
+                            Text(
+                                text = estacion.nombre,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        // Pastilla de leyenda ubicada por encima del FAB de Reportar para evitar solapamientos
+        // Pastilla de leyenda con borde definido por encima del FAB de Reportar
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = 84.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 86.dp)
         ) {
             LeyendaOcupacionMapa()
         }
 
-        // Botón "Mi ubicación" en la esquina inferior izquierda, alineado con el FAB de Reportar
-        SmallFloatingActionButton(
-            onClick = {
-                if (tienePermisoUbicacion) {
-                    centrarEnUsuarioAlRecibir = true
-                    onSolicitarUbicacion()
-                } else {
-                    permisoUbicacionLauncher.launch(LocationHelper.PERMISOS_UBICACION)
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary,
+        // Botón "Mi ubicación" en esquina inferior izquierda, estilo letrero
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+            shadowElevation = 3.dp,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 16.dp, bottom = 24.dp)
+                .padding(start = 16.dp, bottom = 22.dp)
         ) {
-            if (cargandoUbicacion) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp
+            SmallFloatingActionButton(
+                onClick = {
+                    if (tienePermisoUbicacion) {
+                        centrarEnUsuarioAlRecibir = true
+                        onSolicitarUbicacion()
+                    } else {
+                        permisoUbicacionLauncher.launch(LocationHelper.PERMISOS_UBICACION)
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp
                 )
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.MyLocation,
-                    contentDescription = "Mi ubicación"
-                )
+            ) {
+                if (cargandoUbicacion) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.MyLocation,
+                        contentDescription = "Mi ubicación"
+                    )
+                }
             }
         }
     }
@@ -438,25 +494,24 @@ private fun ResumenEstacionBottomSheet(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Icon(
                 imageVector = Icons.Outlined.Train,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = estacion.nombre,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLarge
                 )
-                Text(
-                    text = estacion.linea,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                BadgeLineaCdmx(lineaTexto = estacion.linea)
             }
             IconButton(onClick = onAlternarFavorita) {
                 Icon(
@@ -479,7 +534,7 @@ private fun ResumenEstacionBottomSheet(
             }
         }
 
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -501,6 +556,7 @@ private fun ResumenEstacionBottomSheet(
                 Text(
                     text = "${estacion.confirmacionesActuales} confirmaciones",
                     style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -512,12 +568,19 @@ private fun ResumenEstacionBottomSheet(
         ) {
             OutlinedButton(
                 onClick = onVerDetalle,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Ver detalle")
+                Text("VER DETALLE", fontWeight = FontWeight.Bold)
             }
             Button(
                 onClick = onReportarAqui,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CdmxClaroSecondary,
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(
@@ -526,7 +589,7 @@ private fun ResumenEstacionBottomSheet(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Reportar")
+                Text("REPORTAR", fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -536,10 +599,12 @@ private fun ResumenEstacionBottomSheet(
 
 @Composable
 private fun LeyendaOcupacionMapa() {
+    val tokens = EcoRutaThemeTokens.colors
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+        shape = RoundedCornerShape(10.dp),
+        shadowElevation = 4.dp,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier
@@ -548,10 +613,10 @@ private fun LeyendaOcupacionMapa() {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PuntoLeyenda("Vacío", Color(0xFF16A34A))
-            PuntoLeyenda("Normal", Color(0xFFEAB308))
-            PuntoLeyenda("Lleno", Color(0xFFEA580C))
-            PuntoLeyenda("Muy lleno", Color(0xFFDC2626))
+            PuntoLeyenda("Vacío", tokens.ocupacionVacio)
+            PuntoLeyenda("Normal", tokens.ocupacionNormal)
+            PuntoLeyenda("Lleno", tokens.ocupacionLleno)
+            PuntoLeyenda("Muy lleno", tokens.ocupacionMuyLleno)
         }
     }
 }
@@ -560,17 +625,18 @@ private fun LeyendaOcupacionMapa() {
 private fun PuntoLeyenda(texto: String, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(9.dp)
                 .clip(CircleShape)
                 .background(color)
         )
         Text(
-            text = texto,
+            text = texto.uppercase(),
             style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -588,10 +654,10 @@ private fun crearIconoMarcadorEstacion(
     val canvas = Canvas(bitmap)
 
     val colorPrincipal = when (nivel) {
-        NivelOcupacion.VACIO -> AndroidColor.parseColor("#16A34A")
+        NivelOcupacion.VACIO -> AndroidColor.parseColor("#00A859")
         NivelOcupacion.NORMAL -> AndroidColor.parseColor("#EAB308")
-        NivelOcupacion.LLENO -> AndroidColor.parseColor("#EA580C")
-        NivelOcupacion.MUY_LLENO -> AndroidColor.parseColor("#DC2626")
+        NivelOcupacion.LLENO -> AndroidColor.parseColor("#F25C19")
+        NivelOcupacion.MUY_LLENO -> AndroidColor.parseColor("#D90429")
     }
 
     val cx = widthPx / 2f
@@ -607,7 +673,7 @@ private fun crearIconoMarcadorEstacion(
     }
 
     val bordePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (favorita) AndroidColor.parseColor("#1E3A8A") else AndroidColor.WHITE
+        color = if (favorita) AndroidColor.parseColor("#E4007C") else AndroidColor.parseColor("#141519")
         style = Paint.Style.FILL
     }
     val rellenoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

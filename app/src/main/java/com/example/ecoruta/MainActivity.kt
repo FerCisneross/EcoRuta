@@ -6,12 +6,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.AltRoute
 import androidx.compose.material.icons.filled.Map
@@ -22,10 +26,14 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +42,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -62,7 +73,10 @@ import com.example.ecoruta.feature.routes.MisRutasScreen
 import com.example.ecoruta.feature.routes.NuevaRutaScreen
 import com.example.ecoruta.feature.routes.RutasViewModel
 import com.example.ecoruta.feature.settings.AjustesScreen
+import com.example.ecoruta.ui.theme.CdmxClaroSecondary
 import com.example.ecoruta.ui.theme.EcoRutaTheme
+import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
+import com.example.ecoruta.ui.theme.TintaOscuraCdmx
 
 private data class PestanaPrincipal(
     val ruta: String,
@@ -174,50 +188,108 @@ private fun EcoRutaRoot(appContainer: AppContainer) {
             },
             bottomBar = {
                 if (mostrarBarraInferior) {
-                    NavigationBar {
-                        PESTANAS_BARRA_INFERIOR.forEach { pestana ->
-                            val seleccionada = rutaActual == pestana.ruta
-                            NavigationBarItem(
-                                selected = seleccionada,
-                                onClick = {
-                                    if (!seleccionada) {
-                                        navController.navigate(pestana.ruta) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (seleccionada) {
-                                            pestana.iconoActivo
-                                        } else {
-                                            pestana.iconoInactivo
-                                        },
-                                        contentDescription = pestana.etiqueta
-                                    )
-                                },
-                                label = { Text(pestana.etiqueta) }
+                    val tokens = EcoRutaThemeTokens.colors
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (tokens.esModoOscuro) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = tokens.cenefaBorde
                             )
+                        }
+                        NavigationBar(
+                            containerColor = tokens.cenefaFondo,
+                            contentColor = Color.White,
+                            tonalElevation = 0.dp
+                        ) {
+                            PESTANAS_BARRA_INFERIOR.forEach { pestana ->
+                                val seleccionada = rutaActual == pestana.ruta
+                                NavigationBarItem(
+                                    selected = seleccionada,
+                                    onClick = {
+                                        if (!seleccionada) {
+                                            navController.navigate(pestana.ruta) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (seleccionada) {
+                                                pestana.iconoActivo
+                                            } else {
+                                                pestana.iconoInactivo
+                                            },
+                                            contentDescription = pestana.etiqueta
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = pestana.etiqueta,
+                                            fontWeight = if (seleccionada) {
+                                                FontWeight.ExtraBold
+                                            } else {
+                                                FontWeight.SemiBold
+                                            }
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = Color.White,
+                                        selectedTextColor = if (tokens.esModoOscuro) {
+                                            tokens.cenefaAcento
+                                        } else {
+                                            Color.White
+                                        },
+                                        indicatorColor = tokens.cenefaAcento,
+                                        unselectedIconColor = Color(0xFFD5D8E2),
+                                        unselectedTextColor = Color(0xFFA9AEBE)
+                                    )
+                                )
+                            }
                         }
                     }
                 }
             },
             floatingActionButton = {
                 if (mostrarBarraInferior) {
-                    ExtendedFloatingActionButton(
-                        onClick = { navegarAReportar() },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Campaign,
-                                contentDescription = null
-                            )
-                        },
-                        text = { Text("Reportar") }
-                    )
+                    val formaFab = RoundedCornerShape(14.dp)
+                    Surface(
+                        shape = formaFab,
+                        border = BorderStroke(
+                            width = 1.5.dp,
+                            color = if (modoOscuro) Color(0xFF3A3E4F) else TintaOscuraCdmx
+                        ),
+                        shadowElevation = 4.dp,
+                        color = CdmxClaroSecondary
+                    ) {
+                        ExtendedFloatingActionButton(
+                            onClick = { navegarAReportar() },
+                            shape = formaFab,
+                            containerColor = CdmxClaroSecondary,
+                            contentColor = Color.White,
+                            elevation = FloatingActionButtonDefaults.elevation(
+                                defaultElevation = 0.dp,
+                                pressedElevation = 0.dp,
+                                focusedElevation = 0.dp,
+                                hoveredElevation = 0.dp
+                            ),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Campaign,
+                                    contentDescription = null
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = "REPORTAR",
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        )
+                    }
                 }
             }
         ) { innerPadding ->
