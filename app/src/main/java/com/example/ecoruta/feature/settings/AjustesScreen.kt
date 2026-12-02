@@ -4,6 +4,8 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,13 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -32,19 +34,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ecoruta.core.datastore.AjustesUsuario
 import com.example.ecoruta.core.model.TemaApp
 import com.example.ecoruta.feature.auth.SessionState
+import com.example.ecoruta.ui.components.TarjetaSenaletica
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,50 +89,32 @@ fun AjustesScreen(
         return true
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         TopAppBar(
-            title = { Text("Perfil y ajustes") }
+            title = {
+                Text(
+                    text = "Perfil y ajustes",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background
+            )
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-    onCambiarTema: (TemaApp) -> Unit,
-    onCambiarAlertas: (incidentes: Boolean?, saturacion: Boolean?, resumen: Boolean?) -> Unit,
-    onSolicitarInicioSesion: () -> Unit,
-    onCerrarSesion: () -> Unit,
-    onRegresar: () -> Unit
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Perfil y ajustes") },
-                navigationIcon = {
-                    IconButton(onClick = onRegresar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Regresar")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Tarjeta de perfil y contador de reportes confirmados
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            TarjetaSenaletica(colorBarraLateral = MaterialTheme.colorScheme.primary) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Outlined.AccountCircle,
                         contentDescription = null,
@@ -149,8 +127,7 @@ fun AjustesScreen(
                             is SessionState.Autenticado -> {
                                 Text(
                                     text = session.usuario.nombre,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
                                     text = session.usuario.correo,
@@ -167,12 +144,10 @@ fun AjustesScreen(
                             else -> {
                                 Text(
                                     text = "Sin sesión iniciada",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
                                     text = "Inicia sesión de forma opcional para sincronizar tus rutas con tu cuenta.",
-                                    text = "Inicia sesión para enviar y confirmar reportes.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -182,121 +157,115 @@ fun AjustesScreen(
                 }
             }
 
-            // Selector de Tema (Claro, Oscuro, Sistema)
-            Text(
-                text = "Apariencia",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TemaApp.entries.forEach { opcion ->
-                    val etiqueta = when (opcion) {
-                        TemaApp.CLARO -> "Claro"
-                        TemaApp.OSCURO -> "Oscuro"
-                        TemaApp.SISTEMA -> "Sistema"
-                    }
-                    FilterChip(
-                        selected = ajustes.tema == opcion,
-                        onClick = { onCambiarTema(opcion) },
-                        label = { Text(etiqueta) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            HorizontalDivider()
-
-            // Preferencias de Notificación
-            Text(
-                text = "Notificaciones",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            FilaSwitch(
-                titulo = "Incidentes en mi ruta",
-                subtitulo = "Alertas de retrasos, tren detenido o fallas",
-                checked = ajustes.alertaIncidentes,
-                onCheckedChange = { activado ->
-                    if (activado) solicitarPermisoSiFalta()
-                    onCambiarAlertas(activado, null, null)
-                }
-                onCheckedChange = { onCambiarAlertas(it, null, null) }
-            )
-            FilaSwitch(
-                titulo = "Saturación alta a mi hora",
-                subtitulo = "Aviso si tus estaciones habituales se llenan",
-                checked = ajustes.alertaSaturacionMiHora,
-                onCheckedChange = { activado ->
-                    if (activado) solicitarPermisoSiFalta()
-                    onCambiarAlertas(null, activado, null)
-                }
-                onCheckedChange = { onCambiarAlertas(null, it, null) }
-            )
-            FilaSwitch(
-                titulo = "Resumen antes de salir",
-                subtitulo = "Estado breve previo a tu horario guardado",
-                checked = ajustes.alertaResumenAntesSalir,
-                onCheckedChange = { activado ->
-                    if (activado) solicitarPermisoSiFalta()
-                    onCambiarAlertas(null, null, activado)
-                }
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(
-                    onClick = {
-                        if (solicitarPermisoSiFalta(ejecutarPruebaDespues = true)) {
-                            onProbarAlertaAhora()
-                        }
-                    }
+            TarjetaSenaletica(colorBarraLateral = MaterialTheme.colorScheme.secondary) {
+                Text(
+                    text = "Apariencia",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsActive,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Probar alerta ahora")
-                }
-
-                if (mensajeNotificacion != null) {
-                    Text(
-                        text = mensajeNotificacion,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
+                    TemaApp.entries.forEach { opcion ->
+                        val etiqueta = when (opcion) {
+                            TemaApp.CLARO -> "Claro"
+                            TemaApp.OSCURO -> "Oscuro"
+                            TemaApp.SISTEMA -> "Sistema"
+                        }
+                        FilterChip(
+                            selected = ajustes.tema == opcion,
+                            onClick = { onCambiarTema(opcion) },
+                            label = { Text(etiqueta, fontWeight = FontWeight.Bold) },
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
-            HorizontalDivider()
+            TarjetaSenaletica(colorBarraLateral = MaterialTheme.colorScheme.tertiary) {
+                Text(
+                    text = "Notificaciones",
+                    style = MaterialTheme.typography.titleSmall
+                )
 
-                onCheckedChange = { onCambiarAlertas(null, null, it) }
-            )
+                FilaSwitch(
+                    titulo = "Incidentes en mi ruta",
+                    subtitulo = "Alertas de retrasos, tren detenido o fallas",
+                    checked = ajustes.alertaIncidentes,
+                    onCheckedChange = { activado ->
+                        if (activado) solicitarPermisoSiFalta()
+                        onCambiarAlertas(activado, null, null)
+                    }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                FilaSwitch(
+                    titulo = "Saturación alta a mi hora",
+                    subtitulo = "Aviso si tus estaciones habituales se llenan",
+                    checked = ajustes.alertaSaturacionMiHora,
+                    onCheckedChange = { activado ->
+                        if (activado) solicitarPermisoSiFalta()
+                        onCambiarAlertas(null, activado, null)
+                    }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                FilaSwitch(
+                    titulo = "Resumen antes de salir",
+                    subtitulo = "Estado breve previo a tu horario guardado",
+                    checked = ajustes.alertaResumenAntesSalir,
+                    onCheckedChange = { activado ->
+                        if (activado) solicitarPermisoSiFalta()
+                        onCambiarAlertas(null, null, activado)
+                    }
+                )
 
-            HorizontalDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            if (solicitarPermisoSiFalta(ejecutarPruebaDespues = true)) {
+                                onProbarAlertaAhora()
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.NotificationsActive,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("PROBAR ALERTA AHORA", fontWeight = FontWeight.ExtraBold)
+                    }
 
-            // Botón de cierre de sesión / inicio de sesión
+                    if (mensajeNotificacion != null) {
+                        Text(
+                            text = mensajeNotificacion,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                    }
+                }
+            }
+
             if (session is SessionState.Autenticado) {
                 OutlinedButton(
                     onClick = onCerrarSesion,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("Cerrar sesión")
+                    Text("CERRAR SESIÓN", fontWeight = FontWeight.ExtraBold)
                 }
             } else {
                 Button(
                     onClick = onSolicitarInicioSesion,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Iniciar sesión")
+                    Text("INICIAR SESIÓN", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -320,8 +289,11 @@ private fun FilaSwitch(
                 .weight(1f)
                 .padding(end = 12.dp)
         ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
             Text(
                 text = subtitulo,
                 style = MaterialTheme.typography.bodySmall,
@@ -330,5 +302,4 @@ private fun FilaSwitch(
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
-}
 }

@@ -31,12 +31,6 @@ data class ResultadoEnriquecimiento(
     val subidaRemotaExitosa: Boolean,
     val mensajeEstado: String
 )
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
-import com.google.firebase.storage.FirebaseStorage
-import kotlinx.coroutines.flow.Flow
-import java.security.MessageDigest
 
 class ReporteRepository(
     private val reporteDao: ReporteDao,
@@ -51,8 +45,6 @@ class ReporteRepository(
 
     private var escuchaTiempoReal: ListenerRegistration? = null
 
-    private val storage: FirebaseStorage
-) {
     fun observarTodosReportesVigentes(): Flow<List<ReporteEntity>> =
         reporteDao.observarTodosReportesVigentes()
 
@@ -184,15 +176,11 @@ class ReporteRepository(
             generarHashUid(autorUid)
         }
 
-        autorUid: String
-    ): ReporteEntity {
-        val ahora = System.currentTimeMillis()
         val reporte = ReporteEntity(
             estacionId = estacionId,
             nivel = nivel,
             incidentes = "",
             fuente = fuenteInicial,
-            fuente = FuenteReporte.SIN_VERIFICAR,
             confirmacionesSi = 1,
             votosYaCambio = 0,
             timestamp = ahora,
@@ -220,18 +208,6 @@ class ReporteRepository(
                 return reporte.copy(estadoSync = EstadoSync.SINCRONIZADO)
             }
         }
-            autorUidHash = generarHashUid(autorUid)
-        )
-
-        reporteDao.insertarReporte(reporte)
-        estacionDao.actualizarEstadoOcupacion(
-            id = estacionId,
-            nivel = nivel,
-            confirmaciones = reporte.confirmacionesSi,
-            timestamp = ahora
-        )
-        incrementarContadorConfirmados(autorUid)
-        sincronizarReporteRemoto(reporte)
         return reporte
     }
 
@@ -372,23 +348,12 @@ class ReporteRepository(
         }
 
         return todosExitosos
-        val textoIncidentes = incidentes.joinToString(", ") { it.etiqueta }
-        reporteDao.actualizarIncidentes(reporteId, textoIncidentes)
-        runCatching {
-            firestore.collection(COLECCION_REPORTES)
-                .document(reporteId)
-                .set(
-                    mapOf("incidentes" to textoIncidentes),
-                    SetOptions.merge()
-                )
-        }
     }
 
     suspend fun votarReporte(
         reporteId: String,
         esConfirmacionSi: Boolean,
         votanteUid: String? = null
-        votanteUid: String
     ) {
         val actual = reporteDao.obtenerReportePorId(reporteId) ?: return
         val ahora = System.currentTimeMillis()
@@ -433,7 +398,6 @@ class ReporteRepository(
 
         if (esConfirmacionSi) {
             estacionDao.actualizarOcupacion(
-            estacionDao.actualizarEstadoOcupacion(
                 id = actual.estacionId,
                 nivel = actual.nivel,
                 confirmaciones = nuevasConfirmaciones,
@@ -448,11 +412,6 @@ class ReporteRepository(
                     coleccion = COLECCION_REPORTES,
                     documentoId = reporteId,
                     datos = mapOf(
-        runCatching {
-            firestore.collection(COLECCION_REPORTES)
-                .document(reporteId)
-                .set(
-                    mapOf(
                         "confirmacionesSi" to nuevasConfirmaciones,
                         "votosYaCambio" to nuevosVotosYaCambio,
                         "fuente" to nuevaFuente.name,
@@ -481,8 +440,6 @@ class ReporteRepository(
         } else {
             reporteDao.marcarSincronizado(reporteId, EstadoSync.PENDIENTE)
             onProgramarSyncPendientes()
-                    SetOptions.merge()
-                )
         }
     }
 
@@ -493,8 +450,6 @@ class ReporteRepository(
     private suspend fun incrementarContadorConfirmados(uid: String?) {
         prefsRepo.incrementarReportesConfirmados()
         if (uid.isNullOrBlank() || !networkMonitor.verificarConexionActual()) return
-    private suspend fun incrementarContadorConfirmados(uid: String) {
-        prefsRepo.incrementarReportesConfirmados()
         runCatching {
             firestore.collection(COLECCION_USUARIOS)
                 .document(uid)
@@ -508,9 +463,6 @@ class ReporteRepository(
     private suspend fun subirReporteAFirestore(reporte: ReporteEntity): Boolean {
         return runCatching {
             val datos = mutableMapOf<String, Any>(
-    private fun sincronizarReporteRemoto(reporte: ReporteEntity) {
-        runCatching {
-            val datos = mapOf(
                 "id" to reporte.id,
                 "estacionId" to reporte.estacionId,
                 "nivel" to reporte.nivel.name,
@@ -602,9 +554,6 @@ class ReporteRepository(
                 .addOnFailureListener { error ->
                     if (cont.isActive) cont.resumeWithException(error)
                 }
-            firestore.collection(COLECCION_REPORTES)
-                .document(reporte.id)
-                .set(datos)
         }
     }
 
@@ -619,7 +568,6 @@ class ReporteRepository(
         private const val COLECCION_USUARIOS = "usuarios"
         private const val AUTOR_INVITADO_LOCAL = "invitado_local"
         private const val LIMITE_ESCUCHA_REPORTES = 50L
-        private const val COLECCION_USUARIOS = "usuarios"
         private const val DURACION_REPORTE_MS = 20 * 60 * 1000L
         private const val UMBRAL_VERIFICACION_COMUNIDAD = 3
         private const val UMBRAL_EXPIRACION_CAMBIO = 3
