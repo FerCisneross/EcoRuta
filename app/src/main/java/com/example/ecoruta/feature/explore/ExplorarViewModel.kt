@@ -35,6 +35,7 @@ data class AlternativaSalida(
 class ExplorarViewModel(
     private val estacionRepo: EstacionRepository,
     private val locationHelper: LocationHelper
+    private val estacionRepo: EstacionRepository
 ) : ViewModel() {
 
     private val _busqueda = MutableStateFlow("")
@@ -172,6 +173,7 @@ class ExplorarViewModel(
                         estacionRepo = appContainer.estacionRepository,
                         locationHelper = appContainer.locationHelper
                     ) as T
+                    return ExplorarViewModel(appContainer.estacionRepository) as T
                 }
             }
     }
