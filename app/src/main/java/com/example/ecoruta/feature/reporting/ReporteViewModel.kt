@@ -17,6 +17,9 @@ import com.example.ecoruta.core.model.NivelOcupacion
 import com.example.ecoruta.core.model.TipoIncidente
 import com.example.ecoruta.feature.auth.SessionState
 import kotlinx.coroutines.flow.Flow
+import com.example.ecoruta.core.model.NivelOcupacion
+import com.example.ecoruta.core.model.TipoIncidente
+import com.example.ecoruta.feature.auth.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -201,6 +204,9 @@ class ReporteViewModel(
             _estacionSeleccionadaId.value = estaciones.value.firstOrNull()?.id
         }
         limpiarEstadoEnriquecimiento()
+        _reporteRecienEnviado.value = null
+        _incidentesSeleccionados.value = emptySet()
+        _detallesGuardados.value = false
     }
 
     fun seleccionarEstacion(estacionId: String) {
@@ -215,6 +221,15 @@ class ReporteViewModel(
         val verificadoPorGps =
             (estadoGps.value as? EstadoVerificacionGps.Calculado)?.verificadoEnEstacion == true
         val autorUid = (session as? SessionState.Autenticado)?.usuario?.uid
+        session: SessionState,
+        onRequiereLogin: () -> Unit
+    ) {
+        if (session !is SessionState.Autenticado) {
+            onRequiereLogin()
+            return
+        }
+
+        val estacionId = _estacionSeleccionadaId.value ?: estaciones.value.firstOrNull()?.id ?: return
 
         viewModelScope.launch {
             val reporte = reporteRepo.enviarReporteRapido(
@@ -222,6 +237,7 @@ class ReporteViewModel(
                 nivel = nivel,
                 autorUid = autorUid,
                 verificadoPorGps = verificadoPorGps
+                autorUid = session.usuario.uid
             )
             _reporteRecienEnviado.value = reporte
             _incidentesSeleccionados.value = emptySet()
@@ -299,6 +315,8 @@ class ReporteViewModel(
                 fotoComprimidaUri = null
             )
             _reporteRecienEnviado.value = resultado.reporteActualizado ?: reporte.copy(
+            reporteRepo.actualizarIncidentesReporte(reporte.id, incidentes)
+            _reporteRecienEnviado.value = reporte.copy(
                 incidentes = incidentes.joinToString(", ") { it.etiqueta }
             )
             _detallesGuardados.value = true
@@ -317,6 +335,9 @@ class ReporteViewModel(
         _subiendoFoto.value = false
         _progresoSubidaFoto.value = 0f
         _mensajeFoto.value = null
+        _reporteRecienEnviado.value = null
+        _incidentesSeleccionados.value = emptySet()
+        _detallesGuardados.value = false
     }
 
     fun cambiarFiltroAlertas(filtro: FiltroAlertas) {
@@ -330,12 +351,21 @@ class ReporteViewModel(
     ) {
         if (reporteId in _votosEmitidos.value) return
         val votanteUid = (session as? SessionState.Autenticado)?.usuario?.uid
+        session: SessionState,
+        onRequiereLogin: () -> Unit
+    ) {
+        if (session !is SessionState.Autenticado) {
+            onRequiereLogin()
+            return
+        }
+        if (reporteId in _votosEmitidos.value) return
 
         viewModelScope.launch {
             reporteRepo.votarReporte(
                 reporteId = reporteId,
                 esConfirmacionSi = esConfirmacionSi,
                 votanteUid = votanteUid
+                votanteUid = session.usuario.uid
             )
             _votosEmitidos.value = _votosEmitidos.value + (reporteId to esConfirmacionSi)
         }
@@ -352,6 +382,7 @@ class ReporteViewModel(
                         rutaRepo = appContainer.rutaRepository,
                         locationHelper = appContainer.locationHelper,
                         fotoHelper = appContainer.fotoReporteHelper
+                        rutaRepo = appContainer.rutaRepository
                     ) as T
                 }
             }

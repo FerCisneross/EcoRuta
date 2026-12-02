@@ -37,6 +37,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +105,33 @@ fun AjustesScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+    onCambiarTema: (TemaApp) -> Unit,
+    onCambiarAlertas: (incidentes: Boolean?, saturacion: Boolean?, resumen: Boolean?) -> Unit,
+    onSolicitarInicioSesion: () -> Unit,
+    onCerrarSesion: () -> Unit,
+    onRegresar: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Perfil y ajustes") },
+                navigationIcon = {
+                    IconButton(onClick = onRegresar) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Regresar")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Tarjeta de perfil y contador de reportes confirmados
             Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -137,6 +172,7 @@ fun AjustesScreen(
                                 )
                                 Text(
                                     text = "Inicia sesión de forma opcional para sincronizar tus rutas con tu cuenta.",
+                                    text = "Inicia sesión para enviar y confirmar reportes.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -146,6 +182,7 @@ fun AjustesScreen(
                 }
             }
 
+            // Selector de Tema (Claro, Oscuro, Sistema)
             Text(
                 text = "Apariencia",
                 style = MaterialTheme.typography.titleSmall,
@@ -172,6 +209,7 @@ fun AjustesScreen(
 
             HorizontalDivider()
 
+            // Preferencias de Notificación
             Text(
                 text = "Notificaciones",
                 style = MaterialTheme.typography.titleSmall,
@@ -186,6 +224,7 @@ fun AjustesScreen(
                     if (activado) solicitarPermisoSiFalta()
                     onCambiarAlertas(activado, null, null)
                 }
+                onCheckedChange = { onCambiarAlertas(it, null, null) }
             )
             FilaSwitch(
                 titulo = "Saturación alta a mi hora",
@@ -195,6 +234,7 @@ fun AjustesScreen(
                     if (activado) solicitarPermisoSiFalta()
                     onCambiarAlertas(null, activado, null)
                 }
+                onCheckedChange = { onCambiarAlertas(null, it, null) }
             )
             FilaSwitch(
                 titulo = "Resumen antes de salir",
@@ -235,6 +275,12 @@ fun AjustesScreen(
 
             HorizontalDivider()
 
+                onCheckedChange = { onCambiarAlertas(null, null, it) }
+            )
+
+            HorizontalDivider()
+
+            // Botón de cierre de sesión / inicio de sesión
             if (session is SessionState.Autenticado) {
                 OutlinedButton(
                     onClick = onCerrarSesion,
@@ -274,6 +320,7 @@ private fun FilaSwitch(
                 .weight(1f)
                 .padding(end = 12.dp)
         ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = subtitulo,
@@ -283,4 +330,5 @@ private fun FilaSwitch(
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
 }

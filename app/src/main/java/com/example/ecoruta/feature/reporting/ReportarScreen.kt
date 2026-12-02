@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,6 +39,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -80,6 +87,14 @@ import com.example.ecoruta.core.model.TipoIncidente
 import com.example.ecoruta.ui.components.BadgeOcupacion
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.ecoruta.core.database.EstacionEntity
+import com.example.ecoruta.core.database.ReporteEntity
+import com.example.ecoruta.core.model.NivelOcupacion
+import com.example.ecoruta.core.model.TipoIncidente
+import com.example.ecoruta.feature.auth.SessionState
+import com.example.ecoruta.ui.components.BadgeOcupacion
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -102,6 +117,10 @@ fun ReportarScreen(
     onAlternarIncidente: (TipoIncidente) -> Unit,
     onCrearUriCamara: () -> Uri,
     onFotoSeleccionada: (Uri) -> Unit,
+    session: SessionState,
+    onSeleccionarEstacion: (String) -> Unit,
+    onReportarNivel: (NivelOcupacion) -> Unit,
+    onAlternarIncidente: (TipoIncidente) -> Unit,
     onGuardarDetalles: () -> Unit,
     onNuevoReporte: () -> Unit,
     onIrAAlertas: () -> Unit,
@@ -144,6 +163,8 @@ fun ReportarScreen(
             permisoUbicacionLauncher.launch(LocationHelper.PERMISOS_UBICACION)
         }
     }
+    val estacionActual = estaciones.find { it.id == estacionSeleccionadaId } ?: estaciones.firstOrNull()
+    val favoritas = remember(estaciones) { estaciones.filter { it.esFavorita } }
 
     Scaffold(
         topBar = {
@@ -176,6 +197,32 @@ fun ReportarScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (!session.puedeReportarYValidar) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = "Necesitas iniciar sesión para enviar un reporte.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+
             if (reporteRecienEnviado != null) {
                 val nombreEstacion = estaciones
                     .find { it.id == reporteRecienEnviado.estacionId }
@@ -212,6 +259,8 @@ fun ReportarScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onGuardarDetalles()
                     },
+                    onAlternarIncidente = onAlternarIncidente,
+                    onGuardarDetalles = onGuardarDetalles,
                     onOmitirYVerAlertas = {
                         onNuevoReporte()
                         onIrAAlertas()
@@ -232,6 +281,7 @@ fun ReportarScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSeleccionarEstacion(it.id)
                     }
+                    onSeleccionar = { onSeleccionarEstacion(it.id) }
                 )
 
                 if (favoritas.isNotEmpty()) {
@@ -246,6 +296,7 @@ fun ReportarScreen(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSeleccionarEstacion(fav.id)
                                 },
+                                onClick = { onSeleccionarEstacion(fav.id) },
                                 label = { Text(fav.nombre) }
                             )
                         }
@@ -288,6 +339,7 @@ fun ReportarScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onReportarNivel(niveles[0])
                             },
+                            onClick = { onReportarNivel(niveles[0]) },
                             modifier = Modifier.weight(1f)
                         )
                         TarjetaNivelOcupacion(
@@ -297,6 +349,7 @@ fun ReportarScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onReportarNivel(niveles[1])
                             },
+                            onClick = { onReportarNivel(niveles[1]) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -311,6 +364,7 @@ fun ReportarScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onReportarNivel(niveles[2])
                             },
+                            onClick = { onReportarNivel(niveles[2]) },
                             modifier = Modifier.weight(1f)
                         )
                         TarjetaNivelOcupacion(
@@ -320,6 +374,7 @@ fun ReportarScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onReportarNivel(niveles[3])
                             },
+                            onClick = { onReportarNivel(niveles[3]) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -536,6 +591,7 @@ private fun TarjetaConfirmacionReporte(
     onAlternarIncidente: (TipoIncidente) -> Unit,
     onTomarFoto: () -> Unit,
     onElegirGaleria: () -> Unit,
+    onAlternarIncidente: (TipoIncidente) -> Unit,
     onGuardarDetalles: () -> Unit,
     onOmitirYVerAlertas: () -> Unit,
     onNuevoReporte: () -> Unit
@@ -586,6 +642,7 @@ private fun TarjetaConfirmacionReporte(
             )
             Text(
                 text = "Puedes seleccionar incidentes o adjuntar una foto del andén para enriquecer tu reporte, u omitir este paso.",
+                text = "Puedes seleccionar uno o más incidentes para enriquecer tu reporte, u omitir este paso.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -706,6 +763,7 @@ private fun TarjetaConfirmacionReporte(
             Button(
                 onClick = onGuardarDetalles,
                 enabled = incidentesSeleccionados.isNotEmpty() && !detallesGuardados && !subiendoFoto,
+                enabled = incidentesSeleccionados.isNotEmpty() && !detallesGuardados,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Guardar detalles")
@@ -742,6 +800,7 @@ private fun TarjetaNivelOcupacion(
     val colorIndicador = when (nivel) {
         NivelOcupacion.VACIO -> Color(0xFF16A34A)
         NivelOcupacion.NORMAL -> Color(0xFFEAB308)
+        NivelOcupacion.NORMAL -> Color(0xFFD97706)
         NivelOcupacion.LLENO -> Color(0xFFEA580C)
         NivelOcupacion.MUY_LLENO -> Color(0xFFDC2626)
     }

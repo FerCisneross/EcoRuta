@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +32,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,6 +52,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.ecoruta.core.model.FuenteReporte
 import com.example.ecoruta.ui.components.BadgeOcupacion
 import kotlin.math.max
@@ -66,11 +76,42 @@ fun AlertasScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+    onVotar: (reporteId: String, esConfirmacionSi: Boolean) -> Unit,
+    onSolicitarReportar: () -> Unit,
+    onRegresar: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Alertas vigentes") },
+                navigationIcon = {
+                    IconButton(onClick = onRegresar) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Regresar"
+                        )
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onSolicitarReportar,
+                icon = { Icon(Icons.Outlined.Campaign, contentDescription = null) },
+                text = { Text("Reportar") }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
                 top = 16.dp,
                 bottom = 96.dp
+                bottom = 88.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -85,6 +126,7 @@ fun AlertasScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCambiarFiltro(FiltroAlertas.EN_MI_RUTA)
                         },
+                        onClick = { onCambiarFiltro(FiltroAlertas.EN_MI_RUTA) },
                         label = { Text("En mi ruta") },
                         modifier = Modifier.weight(1f)
                     )
@@ -94,6 +136,7 @@ fun AlertasScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCambiarFiltro(FiltroAlertas.TODO_EL_SISTEMA)
                         },
+                        onClick = { onCambiarFiltro(FiltroAlertas.TODO_EL_SISTEMA) },
                         label = { Text("Todo el sistema") },
                         modifier = Modifier.weight(1f)
                     )
@@ -116,6 +159,7 @@ fun AlertasScreen(
                                 text = when {
                                     filtroActual == FiltroAlertas.EN_MI_RUTA && !tieneRutasGuardadas ->
                                         "Aún no tienes rutas habituales guardadas. Registra una ruta en Rutas o cambia el filtro a Todo el sistema."
+                                        "Aún no tienes rutas habituales guardadas. Registra una ruta en Mis rutas o cambia el filtro a Todo el sistema."
                                     filtroActual == FiltroAlertas.EN_MI_RUTA ->
                                         "No hay reportes vigentes en las estaciones de tus rutas habituales."
                                     else ->
@@ -139,6 +183,8 @@ fun AlertasScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onVotar(item.reporte.id, false)
                         }
+                        onVotarSi = { onVotar(item.reporte.id, true) },
+                        onVotarYaCambio = { onVotar(item.reporte.id, false) }
                     )
                 }
             }
@@ -283,6 +329,7 @@ private fun TarjetaAlerta(
 @Composable
 private fun BadgeFuenteReporte(fuente: FuenteReporte) {
     val estilo = when (fuente) {
+    val (etiqueta, icono, containerColor, contentColor) = when (fuente) {
         FuenteReporte.OFICIAL -> FuenteEstilo(
             etiqueta = "Oficial",
             icono = Icons.Outlined.Verified,
@@ -307,6 +354,8 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
         shape = RoundedCornerShape(50),
         color = estilo.containerColor,
         contentColor = estilo.contentColor
+        color = containerColor,
+        contentColor = contentColor
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -315,11 +364,13 @@ private fun BadgeFuenteReporte(fuente: FuenteReporte) {
         ) {
             Icon(
                 imageVector = estilo.icono,
+                imageVector = icono,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp)
             )
             Text(
                 text = estilo.etiqueta,
+                text = etiqueta,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold
             )
@@ -332,4 +383,7 @@ private data class FuenteEstilo(
     val icono: ImageVector,
     val containerColor: Color,
     val contentColor: Color
+    val icono: androidx.compose.ui.graphics.vector.ImageVector,
+    val containerColor: androidx.compose.ui.graphics.Color,
+    val contentColor: androidx.compose.ui.graphics.Color
 )

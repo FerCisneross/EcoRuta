@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Train
 import androidx.compose.material3.Button
@@ -61,6 +64,16 @@ private data class FranjaHistorica(
     val nivel: NivelOcupacion,
     val esActual: Boolean
 )
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.ecoruta.core.database.EstacionEntity
+import com.example.ecoruta.feature.auth.SessionState
+import com.example.ecoruta.ui.components.BadgeOcupacion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +83,10 @@ fun DetalleEstacionScreen(
     estaConectado: Boolean,
     onAlternarFavorita: (EstacionEntity) -> Unit,
     onIrAReportarEstacion: (String) -> Unit,
+    session: SessionState,
+    onAlternarFavorita: (EstacionEntity) -> Unit,
+    onIrAReportarEstacion: (String) -> Unit,
+    onSolicitarLoginParaReportar: () -> Unit,
     onIrACompararSalidas: () -> Unit,
     onRegresar: () -> Unit
 ) {
@@ -178,6 +195,7 @@ fun DetalleEstacionScreen(
                     ) {
                         Text(
                             text = if (estaConectado) "Estado actual" else "Último estado guardado",
+                            text = "Estado actual",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -241,6 +259,9 @@ fun DetalleEstacionScreen(
                             "Esta estación aparece fijada en los accesos rápidos del mapa."
                         } else {
                             "Guarda esta estación como favorita para ubicarla más rápido en el mapa."
+                            "Esta estación aparece fijada al inicio de la pantalla de exploración."
+                        } else {
+                            "Guarda esta estación como favorita para consultar su ocupación más rápido."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -273,6 +294,13 @@ fun DetalleEstacionScreen(
 
             Button(
                 onClick = { onIrAReportarEstacion(estacion.id) },
+                onClick = {
+                    if (session.puedeReportarYValidar) {
+                        onIrAReportarEstacion(estacion.id)
+                    } else {
+                        onSolicitarLoginParaReportar()
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
