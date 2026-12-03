@@ -40,6 +40,7 @@ data class ReporteEntity(
     val nivel: NivelOcupacion,
     val incidentes: String = "",
     val fotoLocalUri: String? = null,
+    // Almacena la imagen comprimida como Data URI ("data:image/jpeg;base64,...") sincronizada en Firestore
     val fotoRemotaUrl: String? = null,
     val fuente: FuenteReporte = FuenteReporte.SIN_VERIFICAR,
     val confirmacionesSi: Int = 1,

@@ -75,11 +75,10 @@ dependencies {
     // Carga de imágenes en Compose (Coil)
     implementation(libs.coil.compose)
 
-    // Firebase Plan Spark Gratis (Auth + Firestore + Storage)
+    // Firebase Plan Spark Gratis (Auth + Firestore)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.storage)
 
     // Google Sign-In moderno (Credential Manager - HU-01)
     implementation(libs.androidx.credentials)

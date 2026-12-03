@@ -17,7 +17,6 @@ import com.example.ecoruta.feature.auth.AuthRepository
 import com.example.ecoruta.feature.offline.SyncReportesWorker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
 
 class AppContainer(context: Context) {
 
@@ -59,10 +58,6 @@ class AppContainer(context: Context) {
         FirebaseFirestore.getInstance()
     }
 
-    val firebaseStorage: FirebaseStorage by lazy {
-        FirebaseStorage.getInstance()
-    }
-
     val authRepository: AuthRepository by lazy {
         AuthRepository(
             firebaseAuth = firebaseAuth,
@@ -91,7 +86,6 @@ class AppContainer(context: Context) {
             estacionDao = database.estacionDao(),
             prefsRepo = userPreferencesRepository,
             firestore = firebaseFirestore,
-            storage = firebaseStorage,
             networkMonitor = networkMonitor,
             onProgramarSyncPendientes = {
                 SyncReportesWorker.programarSincronizacionPendientes(appContext)

@@ -45,10 +45,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.ecoruta.core.model.FuenteReporte
 import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.components.ImagenReporte
 import com.example.ecoruta.ui.components.TarjetaSenaletica
 import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
 import kotlin.math.max
@@ -233,8 +233,8 @@ private fun TarjetaAlerta(
         }
 
         if (fotoModelo != null) {
-            AsyncImage(
-                model = fotoModelo,
+            ImagenReporte(
+                fotoData = fotoModelo,
                 contentDescription = "Foto del reporte en ${item.estacionNombre}",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -62,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +72,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.core.database.ReporteEntity
 import com.example.ecoruta.core.location.LocationHelper
@@ -79,6 +79,7 @@ import com.example.ecoruta.core.model.NivelOcupacion
 import com.example.ecoruta.core.model.TipoIncidente
 import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.components.ImagenReporte
 import com.example.ecoruta.ui.components.TarjetaSenaletica
 import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
 import java.util.Locale
@@ -105,6 +106,7 @@ fun ReportarScreen(
     onAlternarIncidente: (TipoIncidente) -> Unit,
     onCrearUriCamara: () -> Uri,
     onFotoSeleccionada: (Uri) -> Unit,
+    onErrorFoto: (String) -> Unit,
     onGuardarDetalles: () -> Unit,
     onNuevoReporte: () -> Unit,
     onIrAAlertas: () -> Unit,
@@ -113,7 +115,7 @@ fun ReportarScreen(
     val haptic = LocalHapticFeedback.current
     val estacionActual = estaciones.find { it.id == estacionSeleccionadaId } ?: estaciones.firstOrNull()
     val favoritas = remember(estaciones) { estaciones.filter { it.esFavorita } }
-    var uriFotoCamaraPendiente by remember { mutableStateOf<Uri?>(null) }
+    var uriFotoCamaraPendienteStr by rememberSaveable { mutableStateOf<String?>(null) }
 
     val permisoUbicacionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -125,10 +127,20 @@ fun ReportarScreen(
     val tomarFotoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { exito ->
-        val uriCapturada = uriFotoCamaraPendiente
-        uriFotoCamaraPendiente = null
+        val uriCapturada = uriFotoCamaraPendienteStr?.let { Uri.parse(it) }
+        uriFotoCamaraPendienteStr = null
         if (exito && uriCapturada != null) {
             onFotoSeleccionada(uriCapturada)
+        } else if (exito) {
+            onErrorFoto("No se pudo recuperar la foto capturada. Intenta de nuevo.")
+        }
+    }
+
+    val elegirGaleriaFallbackLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uriSeleccionada ->
+        if (uriSeleccionada != null) {
+            onFotoSeleccionada(uriSeleccionada)
         }
     }
 
@@ -210,15 +222,28 @@ fun ReportarScreen(
                     },
                     onTomarFoto = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        val nuevaUri = onCrearUriCamara()
-                        uriFotoCamaraPendiente = nuevaUri
-                        tomarFotoLauncher.launch(nuevaUri)
+                        runCatching {
+                            val nuevaUri = onCrearUriCamara()
+                            uriFotoCamaraPendienteStr = nuevaUri.toString()
+                            tomarFotoLauncher.launch(nuevaUri)
+                        }.onFailure {
+                            uriFotoCamaraPendienteStr = null
+                            onErrorFoto("No se pudo abrir la cámara en este dispositivo.")
+                        }
                     },
                     onElegirGaleria = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        elegirGaleriaLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                        runCatching {
+                            elegirGaleriaLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }.onFailure {
+                            runCatching {
+                                elegirGaleriaFallbackLauncher.launch("image/*")
+                            }.onFailure {
+                                onErrorFoto("No se pudo abrir la galería de fotos.")
+                            }
+                        }
                     },
                     onGuardarDetalles = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -658,8 +683,8 @@ private fun TarjetaConfirmacionReporte(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (fotoPreviewUri != null) {
-                    AsyncImage(
-                        model = fotoPreviewUri,
+                    ImagenReporte(
+                        fotoData = fotoPreviewUri,
                         contentDescription = "Vista previa de la foto del reporte",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

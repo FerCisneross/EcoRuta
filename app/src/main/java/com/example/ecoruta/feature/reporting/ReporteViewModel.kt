@@ -194,7 +194,14 @@ class ReporteViewModel(
         }
     }
 
-    fun prepararEstacionInicial(estacionId: String?) {
+    private var ultimoEntryPreparadoId: String? = null
+
+    fun prepararEstacionInicial(estacionId: String?, navEntryId: String? = null) {
+        if (navEntryId != null && navEntryId == ultimoEntryPreparadoId) {
+            return
+        }
+        ultimoEntryPreparadoId = navEntryId
+
         if (!estacionId.isNullOrBlank()) {
             _estacionSeleccionadaId.value = estacionId
         } else if (_estacionSeleccionadaId.value == null) {
@@ -249,44 +256,51 @@ class ReporteViewModel(
 
         viewModelScope.launch {
             _subiendoFoto.value = true
-            _progresoSubidaFoto.value = 0f
+            _progresoSubidaFoto.value = 0.2f
             _mensajeFoto.value = "Comprimiendo imagen..."
 
-            val resultadoCompresion = fotoHelper.comprimirImagenEnCache(
+            val resultadoCompresion = fotoHelper.comprimirYCodificarBase64(
                 origenUri = origenUri,
                 reporteId = reporte.id
             )
 
             resultadoCompresion.onFailure { error ->
                 _subiendoFoto.value = false
+                _progresoSubidaFoto.value = 0f
                 _mensajeFoto.value = error.message ?: "No se pudo procesar la foto seleccionada."
                 return@launch
             }
 
-            val uriComprimida = resultadoCompresion.getOrThrow()
-            _fotoPreviewUri.value = uriComprimida.toString()
-            _mensajeFoto.value = "Subiendo foto..."
+            val fotoProcesada = resultadoCompresion.getOrThrow()
+            _fotoPreviewUri.value = fotoProcesada.dataUriBase64
+            _progresoSubidaFoto.value = 0.65f
+            _mensajeFoto.value = "Guardando foto en tu reporte..."
 
             val resultado = reporteRepo.enriquecerReporte(
                 reporteId = reporte.id,
                 incidentes = incidentes,
-                fotoComprimidaUri = uriComprimida,
-                onProgresoSubida = { progreso ->
-                    _progresoSubidaFoto.value = progreso
-                }
+                fotoLocalUri = fotoProcesada.uriLocal.toString(),
+                fotoDataUriBase64 = fotoProcesada.dataUriBase64
             )
 
             _reporteRecienEnviado.value = resultado.reporteActualizado ?: reporte.copy(
                 incidentes = incidentes.joinToString(", ") { it.etiqueta },
-                fotoLocalUri = uriComprimida.toString(),
-                fotoRemotaUrl = resultado.fotoRemotaUrl
+                fotoLocalUri = fotoProcesada.uriLocal.toString(),
+                fotoRemotaUrl = resultado.fotoRemotaUrl ?: fotoProcesada.dataUriBase64
             )
+            _progresoSubidaFoto.value = 1f
             _subiendoFoto.value = false
             _mensajeFoto.value = resultado.mensajeEstado
             if (incidentes.isNotEmpty()) {
                 _detallesGuardados.value = true
             }
         }
+    }
+
+    fun registrarErrorFoto(mensaje: String) {
+        _subiendoFoto.value = false
+        _progresoSubidaFoto.value = 0f
+        _mensajeFoto.value = mensaje
     }
 
     fun guardarIncidentesOpcionales() {
@@ -296,7 +310,8 @@ class ReporteViewModel(
             val resultado = reporteRepo.enriquecerReporte(
                 reporteId = reporte.id,
                 incidentes = incidentes,
-                fotoComprimidaUri = null
+                fotoLocalUri = null,
+                fotoDataUriBase64 = null
             )
             _reporteRecienEnviado.value = resultado.reporteActualizado ?: reporte.copy(
                 incidentes = incidentes.joinToString(", ") { it.etiqueta }
