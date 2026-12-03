@@ -49,12 +49,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.ecoruta.core.database.EstacionEntity
 import com.example.ecoruta.core.database.ReporteEntity
 import com.example.ecoruta.core.model.NivelOcupacion
 import com.example.ecoruta.ui.components.BadgeLineaCdmx
 import com.example.ecoruta.ui.components.BadgeOcupacion
+import com.example.ecoruta.ui.components.ImagenReporte
 import com.example.ecoruta.ui.components.TarjetaSenaletica
 import com.example.ecoruta.ui.theme.CdmxClaroSecondary
 import com.example.ecoruta.ui.theme.EcoRutaThemeTokens
@@ -486,8 +486,8 @@ private fun TarjetaReporteEstacion(
         }
 
         if (fotoModelo != null) {
-            AsyncImage(
-                model = fotoModelo,
+            ImagenReporte(
+                fotoData = fotoModelo,
                 contentDescription = "Foto del reporte en $nombreEstacion",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

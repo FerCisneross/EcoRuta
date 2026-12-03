@@ -1,6 +1,5 @@
 package com.example.ecoruta.core.data
 
-import android.net.Uri
 import com.example.ecoruta.core.database.EstacionDao
 import com.example.ecoruta.core.database.ReporteDao
 import com.example.ecoruta.core.database.ReporteEntity
@@ -15,12 +14,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeout
 import java.security.MessageDigest
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -37,7 +36,6 @@ class ReporteRepository(
     private val estacionDao: EstacionDao,
     private val prefsRepo: UserPreferencesRepository,
     private val firestore: FirebaseFirestore,
-    private val storage: FirebaseStorage,
     private val networkMonitor: NetworkMonitor,
     private val onProgramarSyncPendientes: () -> Unit
 ) {
@@ -218,94 +216,86 @@ class ReporteRepository(
         enriquecerReporte(
             reporteId = reporteId,
             incidentes = incidentes,
-            fotoComprimidaUri = null
+            fotoLocalUri = null,
+            fotoDataUriBase64 = null
         )
     }
 
     suspend fun enriquecerReporte(
         reporteId: String,
         incidentes: List<TipoIncidente>,
-        fotoComprimidaUri: Uri? = null,
-        onProgresoSubida: (Float) -> Unit = {}
+        fotoLocalUri: String? = null,
+        fotoDataUriBase64: String? = null
     ): ResultadoEnriquecimiento {
         val textoIncidentes = incidentes.joinToString(", ") { it.etiqueta }
-        val fotoLocalStr = fotoComprimidaUri?.toString()
+        val tieneNuevaFoto = !fotoDataUriBase64.isNullOrBlank()
 
         reporteDao.actualizarEnriquecimiento(
             id = reporteId,
             incidentes = textoIncidentes,
-            fotoLocalUri = fotoLocalStr,
-            fotoRemotaUrl = null
+            fotoLocalUri = fotoLocalUri,
+            fotoRemotaUrl = fotoDataUriBase64
         )
 
-        var fotoRemotaUrl: String? = null
-        var subidaRemotaExitosa = true
-        var mensajeEstado = "Detalles guardados en tu reporte activo."
+        var reporteActualizado = reporteDao.obtenerReportePorId(reporteId)
+        val fotoGuardada = reporteActualizado?.fotoRemotaUrl ?: fotoDataUriBase64
 
-        if (fotoComprimidaUri != null) {
-            if (networkMonitor.verificarConexionActual()) {
-                val resultadoSubida = runCatching {
-                    subirFotoAFirebaseStorage(
-                        reporteId = reporteId,
-                        fotoUri = fotoComprimidaUri,
-                        onProgreso = onProgresoSubida
-                    )
-                }
-
-                resultadoSubida.onSuccess { url ->
-                    fotoRemotaUrl = url
-                    subidaRemotaExitosa = true
-                    mensajeEstado = "Foto subida y guardada en tu reporte."
-                    reporteDao.actualizarEnriquecimiento(
-                        id = reporteId,
-                        incidentes = textoIncidentes,
-                        fotoLocalUri = fotoLocalStr,
-                        fotoRemotaUrl = url
-                    )
-                }.onFailure {
-                    subidaRemotaExitosa = false
-                    mensajeEstado = "Foto guardada localmente; se sincronizará al volver la conexión."
-                    reporteDao.marcarSincronizado(reporteId, EstadoSync.PENDIENTE)
-                    onProgramarSyncPendientes()
-                }
-            } else {
-                subidaRemotaExitosa = false
-                mensajeEstado = "Sin conexión: foto en cola para sincronizar automáticamente."
-                reporteDao.marcarSincronizado(reporteId, EstadoSync.PENDIENTE)
-                onProgramarSyncPendientes()
-            }
-        }
+        var subidaRemotaExitosa = false
+        val mensajeEstado: String
 
         if (networkMonitor.verificarConexionActual()) {
-            val camposFirestore = mutableMapOf<String, Any>(
-                "incidentes" to textoIncidentes
-            )
-            if (fotoRemotaUrl != null) {
-                camposFirestore["fotoRemotaUrl"] = fotoRemotaUrl
+            val actualizadoRemoto = if (reporteActualizado != null) {
+                subirReporteAFirestore(reporteActualizado)
+            } else {
+                val camposFirestore = mutableMapOf<String, Any>(
+                    "incidentes" to textoIncidentes
+                )
+                if (!fotoGuardada.isNullOrBlank()) {
+                    camposFirestore["fotoRemotaUrl"] = fotoGuardada
+                }
+                runCatching {
+                    escribirDocumentoFirestore(
+                        coleccion = COLECCION_REPORTES,
+                        documentoId = reporteId,
+                        datos = camposFirestore,
+                        merge = true
+                    )
+                }.isSuccess
             }
 
-            val actualizadoRemoto = runCatching {
-                escribirDocumentoFirestore(
-                    coleccion = COLECCION_REPORTES,
-                    documentoId = reporteId,
-                    datos = camposFirestore,
-                    merge = true
-                )
-            }.isSuccess
-
-            if (!actualizadoRemoto) {
+            if (actualizadoRemoto) {
+                subidaRemotaExitosa = true
+                reporteDao.marcarSincronizado(reporteId, EstadoSync.SINCRONIZADO)
+                reporteActualizado = reporteDao.obtenerReportePorId(reporteId)
+                mensajeEstado = if (tieneNuevaFoto) {
+                    "Foto guardada y sincronizada en tu reporte."
+                } else {
+                    "Detalles guardados en tu reporte activo."
+                }
+            } else {
                 reporteDao.marcarSincronizado(reporteId, EstadoSync.PENDIENTE)
                 onProgramarSyncPendientes()
+                reporteActualizado = reporteDao.obtenerReportePorId(reporteId)
+                mensajeEstado = if (tieneNuevaFoto) {
+                    "Foto guardada localmente; se sincronizará al volver la conexión."
+                } else {
+                    "Detalles guardados localmente; pendientes de sincronización."
+                }
             }
         } else {
             reporteDao.marcarSincronizado(reporteId, EstadoSync.PENDIENTE)
             onProgramarSyncPendientes()
+            reporteActualizado = reporteDao.obtenerReportePorId(reporteId)
+            mensajeEstado = if (tieneNuevaFoto) {
+                "Sin conexión: foto guardada en cola para sincronizar automáticamente."
+            } else {
+                "Sin conexión: detalles guardados en cola para sincronizar."
+            }
         }
 
-        val reporteActualizado = reporteDao.obtenerReportePorId(reporteId)
         return ResultadoEnriquecimiento(
             reporteActualizado = reporteActualizado,
-            fotoRemotaUrl = fotoRemotaUrl,
+            fotoRemotaUrl = fotoGuardada,
             subidaRemotaExitosa = subidaRemotaExitosa,
             mensajeEstado = mensajeEstado
         )
@@ -317,31 +307,9 @@ class ReporteRepository(
 
         var todosExitosos = true
         for (reporte in pendientes) {
-            var reporteActual = reporte
-
-            if (!reporteActual.fotoLocalUri.isNullOrBlank() && reporteActual.fotoRemotaUrl.isNullOrBlank()) {
-                val urlSubida = runCatching {
-                    subirFotoAFirebaseStorage(
-                        reporteId = reporteActual.id,
-                        fotoUri = Uri.parse(reporteActual.fotoLocalUri),
-                        onProgreso = {}
-                    )
-                }.getOrNull()
-
-                if (urlSubida != null) {
-                    reporteDao.actualizarEnriquecimiento(
-                        id = reporteActual.id,
-                        incidentes = reporteActual.incidentes,
-                        fotoLocalUri = reporteActual.fotoLocalUri,
-                        fotoRemotaUrl = urlSubida
-                    )
-                    reporteActual = reporteActual.copy(fotoRemotaUrl = urlSubida)
-                }
-            }
-
-            val subido = subirReporteAFirestore(reporteActual)
+            val subido = subirReporteAFirestore(reporte)
             if (subido) {
-                reporteDao.marcarSincronizado(reporteActual.id, EstadoSync.SINCRONIZADO)
+                reporteDao.marcarSincronizado(reporte.id, EstadoSync.SINCRONIZADO)
             } else {
                 todosExitosos = false
             }
@@ -505,55 +473,16 @@ class ReporteRepository(
         datos: Map<String, Any>,
         merge: Boolean
     ) {
-        suspendCancellableCoroutine { cont ->
-            val ref = firestore.collection(coleccion).document(documentoId)
-            val task = if (merge) ref.set(datos, SetOptions.merge()) else ref.set(datos)
-            task.addOnSuccessListener {
-                if (cont.isActive) cont.resume(Unit)
-            }.addOnFailureListener { error ->
-                if (cont.isActive) cont.resumeWithException(error)
-            }
-        }
-    }
-
-    private suspend fun subirFotoAFirebaseStorage(
-        reporteId: String,
-        fotoUri: Uri,
-        onProgreso: (Float) -> Unit
-    ): String {
-        val ref = storage.reference.child("reportes/$reporteId/${System.currentTimeMillis()}.jpg")
-        suspendCancellableCoroutine { cont ->
-            val uploadTask = ref.putFile(fotoUri)
-            uploadTask
-                .addOnProgressListener { snapshot ->
-                    val total = snapshot.totalByteCount
-                    if (total > 0L) {
-                        val porcentaje = (snapshot.bytesTransferred.toFloat() / total.toFloat())
-                            .coerceIn(0f, 1f)
-                        onProgreso(porcentaje)
-                    }
-                }
-                .addOnSuccessListener {
-                    onProgreso(1f)
+        withTimeout(TIMEOUT_FIRESTORE_MS) {
+            suspendCancellableCoroutine { cont ->
+                val ref = firestore.collection(coleccion).document(documentoId)
+                val task = if (merge) ref.set(datos, SetOptions.merge()) else ref.set(datos)
+                task.addOnSuccessListener {
                     if (cont.isActive) cont.resume(Unit)
-                }
-                .addOnFailureListener { error ->
+                }.addOnFailureListener { error ->
                     if (cont.isActive) cont.resumeWithException(error)
                 }
-
-            cont.invokeOnCancellation {
-                uploadTask.cancel()
             }
-        }
-
-        return suspendCancellableCoroutine { cont ->
-            ref.downloadUrl
-                .addOnSuccessListener { uri ->
-                    if (cont.isActive) cont.resume(uri.toString())
-                }
-                .addOnFailureListener { error ->
-                    if (cont.isActive) cont.resumeWithException(error)
-                }
         }
     }
 
@@ -569,6 +498,7 @@ class ReporteRepository(
         private const val AUTOR_INVITADO_LOCAL = "invitado_local"
         private const val LIMITE_ESCUCHA_REPORTES = 50L
         private const val DURACION_REPORTE_MS = 20 * 60 * 1000L
+        private const val TIMEOUT_FIRESTORE_MS = 12_000L
         private const val UMBRAL_VERIFICACION_COMUNIDAD = 3
         private const val UMBRAL_EXPIRACION_CAMBIO = 3
     }

@@ -435,8 +435,11 @@ private fun EcoRutaRoot(appContainer: AppContainer) {
                     )
                 ) { entry ->
                     val estacionInicialId = entry.arguments?.getString(RutasApp.ARG_ESTACION_ID)
-                    LaunchedEffect(estacionInicialId) {
-                        reporteViewModel.prepararEstacionInicial(estacionInicialId)
+                    LaunchedEffect(entry.id) {
+                        reporteViewModel.prepararEstacionInicial(
+                            estacionId = estacionInicialId,
+                            navEntryId = entry.id
+                        )
                     }
 
                     val estaciones by reporteViewModel.estaciones.collectAsStateWithLifecycle()
@@ -474,6 +477,7 @@ private fun EcoRutaRoot(appContainer: AppContainer) {
                         onAlternarIncidente = reporteViewModel::alternarIncidente,
                         onCrearUriCamara = reporteViewModel::crearUriTemporalCamara,
                         onFotoSeleccionada = reporteViewModel::adjuntarFotoReporte,
+                        onErrorFoto = reporteViewModel::registrarErrorFoto,
                         onGuardarDetalles = reporteViewModel::guardarIncidentesOpcionales,
                         onNuevoReporte = reporteViewModel::limpiarReporteRecienEnviado,
                         onIrAAlertas = {
