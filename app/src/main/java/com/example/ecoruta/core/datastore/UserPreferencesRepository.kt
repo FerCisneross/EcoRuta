@@ -14,20 +14,17 @@ private val Context.dataStore by preferencesDataStore(name = "ecoruta_prefs")
 
 data class AjustesUsuario(
     val sesionLocalActiva: Boolean = false,
-    val esInvitado: Boolean = false,
     val reportesConfirmados: Int = 0,
     val tema: TemaApp = TemaApp.SISTEMA,
     val alertaIncidentes: Boolean = true,
     val alertaSaturacionMiHora: Boolean = true,
-    val alertaResumenAntesSalir: Boolean = false,
-    val ubicacionSoloAlUsar: Boolean = true
+    val alertaResumenAntesSalir: Boolean = false
 )
 
 class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val SESION_LOCAL_ACTIVA = booleanPreferencesKey("sesion_local_activa")
-        val ES_INVITADO = booleanPreferencesKey("es_invitado")
         val REPORTES_CONFIRMADOS = intPreferencesKey("reportes_confirmados")
         val TEMA = stringPreferencesKey("tema_app")
         val ALERTA_INCIDENTES = booleanPreferencesKey("alerta_incidentes")
@@ -38,7 +35,6 @@ class UserPreferencesRepository(private val context: Context) {
     val ajustesFlow: Flow<AjustesUsuario> = context.dataStore.data.map { prefs ->
         AjustesUsuario(
             sesionLocalActiva = prefs[Keys.SESION_LOCAL_ACTIVA] ?: false,
-            esInvitado = prefs[Keys.ES_INVITADO] ?: false,
             reportesConfirmados = prefs[Keys.REPORTES_CONFIRMADOS] ?: 0,
             tema = runCatching { TemaApp.valueOf(prefs[Keys.TEMA] ?: TemaApp.SISTEMA.name) }
                 .getOrDefault(TemaApp.SISTEMA),
@@ -50,10 +46,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun activarSesionLocal(activa: Boolean) {
         context.dataStore.edit { it[Keys.SESION_LOCAL_ACTIVA] = activa }
-    }
-
-    suspend fun activarModoInvitado(activo: Boolean) {
-        context.dataStore.edit { it[Keys.ES_INVITADO] = activo }
     }
 
     suspend fun incrementarReportesConfirmados() {

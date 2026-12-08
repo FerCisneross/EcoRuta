@@ -53,13 +53,6 @@ class AuthViewModel(
         }
     }
 
-    fun entrarSinCuenta() {
-        viewModelScope.launch {
-            _errorMensaje.value = null
-            authRepo.entrarComoInvitado()
-        }
-    }
-
     fun cambiarTema(tema: TemaApp) {
         viewModelScope.launch { prefsRepo.actualizarTema(tema) }
     }
