@@ -42,7 +42,7 @@ class EcoRutaApplication : Application() {
             getSharedPreferences("osmdroid_prefs", MODE_PRIVATE)
         )
         osmdroidConfig.userAgentValue =
-            "EcoRutaCDMX/1.0 (Android; contacto: ecoruta.app@gmail.com)"
+            "EcoRutaCDMX/1.0 (Android; $packageName)"
         val basePath = File(cacheDir, "osmdroid").apply { mkdirs() }
         val tileCache = File(basePath, "tiles").apply { mkdirs() }
         osmdroidConfig.osmdroidBasePath = basePath

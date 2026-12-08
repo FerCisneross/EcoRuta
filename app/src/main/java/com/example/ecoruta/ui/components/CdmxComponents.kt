@@ -107,10 +107,6 @@ private fun CapsulaLineaCdmx(
     }
 }
 
-fun colorPrincipalDeLineaCdmx(lineaTexto: String, fallback: Color): Color {
-    return parsearLineasCdmx(lineaTexto).firstOrNull()?.colorFondo ?: fallback
-}
-
 fun parsearLineasCdmx(lineaTexto: String): List<LineaCdmxChip> {
     if (lineaTexto.isBlank()) return emptyList()
 

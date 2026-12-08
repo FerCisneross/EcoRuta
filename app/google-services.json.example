@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "209676563115",
-    "project_id": "ecoruta-863eb",
-    "storage_bucket": "ecoruta-863eb.firebasestorage.app"
+    "project_number": "YOUR_PROJECT_NUMBER",
+    "project_id": "YOUR_FIREBASE_PROJECT_ID",
+    "storage_bucket": "YOUR_FIREBASE_PROJECT_ID.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:209676563115:android:847f80d14105203336fdee",
+        "mobilesdk_app_id": "1:YOUR_PROJECT_NUMBER:android:YOUR_APP_ID",
         "android_client_info": {
           "package_name": "com.example.ecoruta"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyB-40d_MuwD8VxHQJkaY_RRiN2NtyMh9LM"
+          "current_key": "YOUR_FIREBASE_API_KEY"
         }
       ],
       "services": {

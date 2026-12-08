@@ -26,22 +26,15 @@ class AuthRepository(
             contrasena == CONTRASENA_FIJA
         ) {
             prefsRepo.activarSesionLocal(true)
-            prefsRepo.activarModoInvitado(false)
             Result.success(Unit)
         } else {
             Result.failure(IllegalArgumentException("Correo o contraseña incorrectos."))
         }
     }
 
-    suspend fun entrarComoInvitado() {
-        prefsRepo.activarSesionLocal(false)
-        prefsRepo.activarModoInvitado(true)
-    }
-
     suspend fun cerrarSesion() {
         firebaseAuth.signOut()
         prefsRepo.activarSesionLocal(false)
-        prefsRepo.activarModoInvitado(false)
     }
 
     companion object {
@@ -52,7 +45,6 @@ class AuthRepository(
             uid = "usuario_fijo_ecoruta",
             nombre = "Usuario EcoRuta",
             correo = CORREO_FIJO,
-            fotoUrl = null,
             reportesConfirmados = 0
         )
     }

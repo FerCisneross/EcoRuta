@@ -49,9 +49,6 @@ class ReporteRepository(
     fun observarReportesVigentes(estacionId: String): Flow<List<ReporteEntity>> =
         reporteDao.observarReportesVigentes(estacionId)
 
-    suspend fun obtenerReportesPendientes(): List<ReporteEntity> =
-        reporteDao.obtenerReportesPendientes()
-
     fun iniciarEscuchaTiempoReal(scope: CoroutineScope) {
         if (escuchaTiempoReal != null) return
 
@@ -207,18 +204,6 @@ class ReporteRepository(
             }
         }
         return reporte
-    }
-
-    suspend fun actualizarIncidentesReporte(
-        reporteId: String,
-        incidentes: List<TipoIncidente>
-    ) {
-        enriquecerReporte(
-            reporteId = reporteId,
-            incidentes = incidentes,
-            fotoLocalUri = null,
-            fotoDataUriBase64 = null
-        )
     }
 
     suspend fun enriquecerReporte(
@@ -409,10 +394,6 @@ class ReporteRepository(
             reporteDao.marcarSincronizado(reporteId, EstadoSync.PENDIENTE)
             onProgramarSyncPendientes()
         }
-    }
-
-    suspend fun marcarSincronizado(id: String) {
-        reporteDao.marcarSincronizado(id)
     }
 
     private suspend fun incrementarContadorConfirmados(uid: String?) {

@@ -80,11 +80,6 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
 
-    // Google Sign-In moderno (Credential Manager - HU-01)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services.auth)
-    implementation(libs.googleid)
-
     // Gemini IA SDK
     implementation(libs.generativeai)
 
